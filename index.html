@@ -356,7 +356,47 @@
     <p class="info" id="ctrlStatus" style="margin-top:10px;">Ikke tilkoblet.</p>
   </div>
   <div id="ctrlLanes"></div>
-  <p class="info" style="margin-top:10px;">Kontrollenheten styrer løpene på tidtakeren: Start bruker oppsettet som står der (modus, lengde, nedtelling, bane). Alt annet på tidtakeren – kamera, soner, resultater – holdes og vises der.</p>
+  <div class="card" style="margin-top:12px;">
+    <h2 style="margin-top:0;">⚙️ Oppsett på tidtakeren</h2>
+    <p class="info">Endre og send til tidtakeren. Sonene må fortsatt tegnes på tidtakeren (de følger kamerabildet).</p>
+    <div class="row">
+      <label style="margin:0;">Bane:</label>
+      <input type="text" id="ctrlBane" style="flex:1;" placeholder="Banenavn" />
+    </div>
+    <div class="row">
+      <label style="margin:0;">Modus:</label>
+      <select id="ctrlMode"><option value="time">Tidsbasert (min)</option><option value="laps">Rundebasert (runder)</option></select>
+      <label style="margin:0;">Lengde:</label>
+      <input type="number" id="ctrlAmount" min="1" style="width:80px;" />
+    </div>
+    <div class="row">
+      <label style="margin:0;">Nedtelling (sek):</label>
+      <input type="number" id="ctrlCd" min="1" style="width:80px;" />
+      <label style="margin:0;">Minste rundetid (sek):</label>
+      <input type="number" id="ctrlMinLap" min="0.5" step="0.5" style="width:80px;" />
+    </div>
+    <div class="row">
+      <label style="margin:0;">Følsomhet (lavere = mer følsom):</label>
+      <input type="range" id="ctrlSens" min="5" max="80" style="flex:1;" />
+    </div>
+    <div id="ctrlNames"></div>
+    <div class="row" style="margin-top:8px;">
+      <button class="primary" onclick="sendCtrlSetup()">💾 Send oppsett til tidtakeren</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px;">
+    <h2 style="margin-top:0;">📜 Historikk og admin</h2>
+    <div class="row">
+      <button id="ctrlHistoryBtn" onclick="toggleCtrlHistory()">📜 Vis historikk</button>
+      <button onclick="lastNedCSV()">⬇ Eksporter CSV</button>
+      <button onclick="beOmBackup()">⬇ Sikkerhetskopi til denne enheten</button>
+      <button class="danger" onclick="slettCtrlHistory()">🗑 Slett all historikk</button>
+      <button class="danger" onclick="slettCtrlRekorder()">🗑 Slett banerekorder</button>
+    </div>
+    <div id="ctrlHistory" style="display:none; margin-top:10px;"></div>
+    <p class="info" style="margin-top:8px;">Historikken og rekordene ligger på tidtakeren; kontrollen viser og kan administrere dem på avstand. Gjenoppretting av sikkerhetskopi gjøres på tidtakeren.</p>
+  </div>
+  <p class="info" style="margin-top:10px;">Kontrollenheten styrer løpene på tidtakeren: Start bruker oppsettet som står der (modus, lengde, nedtelling, bane). Kamera, soner og lagring holdes på tidtakeren.</p>
 </div>
 
 <div id="printSheet"></div>
@@ -676,6 +716,7 @@ function saveSetup(){
     names: (()=>{ const a=[]; for(let i=0;i<state.laneCount;i++) a.push(document.getElementById("carName"+i) ? document.getElementById("carName"+i).value : ("Bil "+(i+1))); return a; })(),
   };
   try{ localStorage.setItem(SETUP_KEY, JSON.stringify(data)); }catch(e){ state.savedSetup = data; }
+  broadcastSetup(); // endringer gjort på tidtakeren vises på kontrollenheten (v2.12)
 }
 function saveKlubb(){
   state.club = (document.getElementById("klubbNavn").value || "").trim();
@@ -971,6 +1012,24 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.20", date:"26.12.2026", items:[
+    "Kontrollenheten viser nå full løpsutvikling per bil: siste rundetid og beste rundetid (med 🏆 for best av alle) direkte på bil-kortet, og knapp «Alle runder» viser hele rundelisten med rundenummer og tider, nyeste først, med ⭐ på beste runde – likt med live-skjermen"
+  ]},
+  { v:"v2.13", date:"26.12.2026", items:[
+    "Kontrollenheten kan administrere tidtakeren på avstand: slette enkeltløp (🗑-knapp per løp i historikken), slette all historikk og slette banerekorder – med bekreftelse på kontrollen",
+    "«⬇ Sikkerhetskopi til denne enheten»: kopien hentes fra tidtakeren og lastes ned på kontrollenheten. Gjenoppretting gjøres fortsatt på tidtakeren (der dataene hører hjemme)"
+  ]},
+  { v:"v2.12", date:"26.12.2026", items:[
+    "Oppsettssynkronisering: kontrollenheten kan endre bane, modus, lengde, nedtelling, minimumstid mellom runder, følsomhet og bilnavn per spor, og sende til tidtakeren med én knapp («💾 Send oppsett»). Oppsettet på tidtakeren vises automatisk på kontrollen ved tilkobling og ved endringer",
+    "Sonene tegnes fortsatt på tidtakeren (de følger kamerabildet); oppsendt oppsett avvises mens et løp pågår"
+  ]},
+  { v:"v2.11", date:"26.12.2026", items:[
+    "Rundelyd per spor, blink i bilens farge og målfanfare spilles også på kontrollenheten, likt med live-skjermen",
+    "Kontrollenheten viser lagret løpshistorikk (📜 Vis historikk) og kan eksportere alle løpene som CSV-fil direkte derfra"
+  ]},
+  { v:"v2.10", date:"26.12.2026", items:[
+    "Nedtellingen vises nå på alle enheter: kontrollenheten og live-skjermene viser nedtellingstallene og spiller pip-lydene og GO!-signalet i takt med tidtakeren"
+  ]},
   { v:"v2.00", date:"25.12.2026", items:[
     "Ny hovedversjon 2.0: tidtaker (mobil med kamera) og egen kontroll-enhet (mobil, iPad eller Mac/PC med nettleser) – kontrollenheten starter og styrer løpene på avstand med samme delingskode som live-skjermen",
     "Kontrollvisning: stor Start-knapp, «Mål nå», «Treningsmodus», «Nullstill» og «Avbryt», med klokke, løpsstatus og rundetall per bil, oppdatert live fra tidtakeren",
@@ -1256,6 +1315,10 @@ const HELP_HTML = `
   <li>Tidtakeren bekrefter hver kommando med en statusmelding på kontrollenheten. Kamera, soner, resultater og historikk holdes på tidtakeren.</li>
 </ol>
 <p><b>Pass på:</b> start knappen er deaktivert mens et løp pågår; «Mål nå» virker bare under løp. Flere kontroll-enheter kan være tilkoblet samtidig – de deler samme kode, og alle ser status live.</p>
+<p><b>Alt skjer på alle enheter (v2.10/v2.11):</b> nedtellingstall og -lyd vises på kontrollen og live-skjermene i takt med tidtakeren, og rundelyd, blink og målfanfare spilles der også. Kontrollenheten viser i tillegg lagret historikk (📜) og kan eksportere alle løpene som CSV-fil.</p>
+<p><b>Løpsutvikling på kontrollen (v2.20):</b> hvert bil-kort viser siste og beste rundetid (🏆 = best av alle biler), og knappen «Alle runder» viser hele rundelisten med rundenummer og tider, nyeste først, med ⭐ på bilens beste runde.</p>
+<p><b>Oppsett fra kontrollen (v2.12):</b> kortet «⚙️ Oppsett på tidtakeren» viser banenavn, modus, lengde, nedtelling, minimumstid, følsomhet og bilnavn per spor. Endre og trykk «💾 Send oppsett til tidtakeren». Sonene må fortsatt tegnes på tidtakeren, fordi de følger kamerabildet. Oppsett kan ikke sendes mens et løp pågår.</p>
+<p><b>Admin fra kontrollen (v2.13):</b> slett enkeltløp med 🗑-knappen per løp i historikken, slett all historikk eller banerekorder (bekreftelse på kontrollen), og hent sikkerhetskopi ned på kontrollenheten med «⬇ Sikkerhetskopi». Gjenoppretting av en sikkerhetskopi gjøres på tidtakeren, der dataene hører hjemme.</p>
 
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene gir falskstart-varsel under nedtelling). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
@@ -1489,6 +1552,7 @@ function startRace(remote){
   (function cdLoop(){
     if(r.phase!=="countdown"){ overlay.style.display="none"; return; }
     const remain = r.countdownEnd - now();
+    broadcastState(); // nedtellingen sendes til kontroll og skjermer (v2.10)
     const disp = Math.ceil(remain/1000);
     if(disp !== lastShown && disp > 0){ lastShown = disp; document.getElementById("countNum").textContent = disp;
       // lang nedtelling: prikkene kommer først fram de siste 6 sekundene
@@ -2405,6 +2469,16 @@ function clearHistory(){
 function exportCSV(){
   const hist = loadHistory();
   if(!hist.length){ msg("Ingen løp å eksportere.", "err"); return; }
+  const csv = byggCSV(hist);
+  const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bilbane_resultater.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  msg("CSV-fil generert.", "ok");
+}
+// felles CSV-bygger: brukes både av tidtakeren og kontrollenheten (v2.11)
+function byggCSV(hist){
   const rows = [["Løps-ID","Dato","Bane","Klubb","Løpsmodus","Mengde","Plass","Bil","Runder","Totaltid (sek)","Beste rundetid (sek)","Beste runde nr","Rundetider (sek), * = beste runde"]];
   hist.forEach(r=>{
     const bane = r.bane || "";
@@ -2436,13 +2510,7 @@ function exportCSV(){
       ]);
     });
   });
-  const csv = "\uFEFF" + rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
-  const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "bilbane_resultater.csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  msg("CSV-fil generert.", "ok");
+  return "\uFEFF" + rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
 }
 
 // ---------- Sikkerhetskopi: eksport og gjenopprett av alle data ----------
@@ -2599,7 +2667,7 @@ function startShare(){
   sharePeer.on("error", e => { shareStatus("Deling feilet"); msg("Delingsfeil: " + e.type, "err"); });
   sharePeer.on("connection", c=>{
     shareConns.push(c);
-    c.on("open", ()=>{ shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); });
+    c.on("open", ()=>{ shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); broadcastSetup(); });
     c.on("data", d => handleRemoteCmd(c, d));
     c.on("close", ()=>{
       shareConns = shareConns.filter(x=>x!==c);
@@ -2607,9 +2675,45 @@ function startShare(){
     });
   });
 }
+// oppsettet på tidtakeren sendes til kontrollenheten (ved tilkobling, ved endringer og etter fjernoppsett) – v2.12
+function setupPayload(){
+  const names = [];
+  for(let i=0;i<state.laneCount;i++) names.push(document.getElementById("carName"+i) ? document.getElementById("carName"+i).value : "");
+  return {
+    bane: (document.getElementById("baneName").value || "").trim(),
+    mode: document.getElementById("mode").value,
+    amount: Math.max(1, Math.floor(+document.getElementById("raceAmount").value || 3)),
+    countdown: Math.max(1, Math.floor(+document.getElementById("countdown").value || 6)),
+    minLap: +document.getElementById("minLap").value || 2,
+    sens: state.sens,
+    names
+  };
+}
+function broadcastSetup(){
+  if(!shareConns.length) return;
+  const p = { type:"setup", data: setupPayload() };
+  shareConns.forEach(c=>{ try{ if(c.open) c.send(p); }catch(e){} });
+}
+// oppsett mottatt fra kontrollen: legges inn og lagres på tidtakeren (v2.12)
+function applyRemoteSetup(d){
+  if(!d) return;
+  if(d.bane !== undefined) document.getElementById("baneName").value = d.bane;
+  if(d.mode === "time" || d.mode === "laps"){ document.getElementById("mode").value = d.mode; updateModeUI(); }
+  if(d.amount !== undefined) document.getElementById("raceAmount").value = d.amount;
+  if(d.countdown !== undefined) document.getElementById("countdown").value = d.countdown;
+  if(d.minLap !== undefined) document.getElementById("minLap").value = d.minLap;
+  if(typeof d.sens === "number" && d.sens >= 5 && d.sens <= 80){
+    state.sens = d.sens;
+    const s = document.getElementById("sens"); if(s) s.value = d.sens;
+    const sv = document.getElementById("sensVal"); if(sv) sv.textContent = d.sens;
+  }
+  if(Array.isArray(d.names)) d.names.forEach((n,i)=>{ const el = document.getElementById("carName"+i); if(el && n) el.value = n; });
+  saveSetup();
+  renderCarNames(); renderLanePick(); drawZones(); renderHistory();
+  msg("Oppsettet er oppdatert fra kontroll-enheten.", "ok");
+}
 // kommandoer fra kontroll-enhet (samme delingskode som live-skjermen)
-function handleRemoteCmd(conn, d){
-  if(!d || d.type !== "cmd") return;
+function handleRemoteCmd(conn, d){  if(!d || d.type !== "cmd") return;
   const ack = (ok, text) => { try{ if(conn.open) conn.send({ type:"ack", ok: !!ok, text }); }catch(e){} broadcastState(true); };
   const r = state.race;
   const aktiv = r && (r.phase === "countdown" || r.phase === "running");
@@ -2634,6 +2738,44 @@ function handleRemoteCmd(conn, d){
     case "nullstill":
       if(r && r.mode === "train"){ resetTraining(); ack(true, "Treningen er nullstilt."); }
       else ack(false, "Nullstill gjelder bare treningsmodus.");
+      return;
+    case "setup": // oppsettssynkronisering fra kontrollen (v2.12)
+      if(aktiv){ ack(false, "Et løp pågår – send oppsettet etter løpet."); return; }
+      applyRemoteSetup(d.data);
+      ack(true, "Oppsettet er oppdatert og lagret.");
+      broadcastSetup();
+      return;
+    case "slettløp": // slett enkelt løp fra kontrollen (v2.13)
+      {
+        const hist = loadHistory();
+        const idx = hist.findIndex(x=>String(x.id)===String(d.id));
+        if(idx < 0){ ack(false, "Fant ikke løp #" + (d.id || "-") + "."); return; }
+        deleteRace(idx);
+        ack(true, "Løp #" + d.id + " er slettet.");
+      }
+      return;
+    case "sletthistorikk": // slett all historikk fra kontrollen (v2.13); rekorder slettes med egen kommando
+      memHistory=[]; localStorage.removeItem(LS_KEY); renderHistory(); broadcastHistory();
+      ack(true, "All historikk er slettet." + (Object.keys(loadRecs()||{}).length ? " Banerekordene ligger igjen." : ""));
+      return;
+    case "slettrekorder":
+      memRecs = {}; saveRecs({}); renderRecords();
+      ack(true, "Alle banerekorder er slettet.");
+      return;
+    case "backup": // sikkerhetskopi sendes til kontrollen og lastes ned der (v2.13)
+      {
+        let setup = null;
+        try{ setup = JSON.parse(localStorage.getItem(SETUP_KEY)) || null; }catch(e){}
+        if(!setup) setup = state.savedSetup || null;
+        const data = {
+          app: "bilbane-timer", versjon: APP_VERSION, dato: new Date().toISOString(),
+          history: loadHistory(), baner: loadBaner(), bibliotek: loadBib(), rekorder: loadRecs(),
+          klubbnavn: state.club || "",
+          setup
+        };
+        try{ ack(true, "Sikkerhetskopien er på vei til kontrollenheten."); conn.send({ type:"backup", data }); }
+        catch(e){ ack(false, "Klarte ikke å sende sikkerhetskopien. Prøv igjen."); }
+      }
       return;
     default:
       ack(false, "Ukjent kommando: " + (d.cmd || "-"));
@@ -2666,6 +2808,7 @@ function broadcastPayload(){
     names: r.names,
     sortLead: state.sortLead === true,
     timeUp: r.timeUp === true,
+    countdownMs: r.phase==="countdown" ? Math.max(0, r.countdownEnd - now()) : 0,
     cars: r.cars.map(c=>({ count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true })),
     winnerIdx
   };
@@ -2724,6 +2867,12 @@ function joinSpectator(code){
 
 // ---------- Kontrollmodus (mottaker med kommandoer) ----------
 let isControl = false, ctrlConn = null;
+let ctrlCdLast = null;        // nedtellingsteller på kontrollen (v2.10)
+let ctrlLastCounts = null;    // oppdager nye passeringer på kontrollen (v2.11)
+let ctrlFlashes = [];         // blink per spor på kontrollen
+let ctrlLastPhase = "idle";
+let ctrlHistoryData = null;   // historikk mottatt fra tidtakeren (v2.11)
+let ctrlSetupData = null;     // oppsett mottatt fra tidtakeren (v2.12)
 function joinControl(code){
   code = (code||"").trim().toUpperCase();
   if(!code){ msg("Skriv inn delingskoden fra tidtakingen.", "err"); return; }
@@ -2742,6 +2891,9 @@ function joinControl(code){
       if(d && d.type==="race") renderControl(d);
       if(d && d.type==="club") renderClubHead(d, "ctrlClubHead");
       if(d && d.type==="ack"){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = (d.ok ? "✅ " : "⚠️ ") + (d.text || ""); }
+      if(d && d.type==="history"){ ctrlHistoryData = d.races || []; renderCtrlHistory(); }
+      if(d && d.type==="setup"){ ctrlSetupData = d.data || null; fyllCtrlSetup(); }
+      if(d && d.type==="backup"){ lastNedBackup(d.data); }
     });
     c.on("close", ()=>{ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Forbindelsen ble brutt. Last siden på nytt for å koble til igjen."; });
   });
@@ -2752,8 +2904,124 @@ function sendCtrlCmd(cmd){
   try{ ctrlConn.send({ type:"cmd", cmd }); }catch(e){}
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Sender kommando...";
 }
+// historikk på kontrollen (v2.11), med sletting per løp (v2.13)
+function renderCtrlHistory(){
+  const el = document.getElementById("ctrlHistory"); if(!el) return;
+  if(!ctrlHistoryData || !ctrlHistoryData.length){ el.innerHTML = '<div class="msg">Ingen lagrede løp ennå.</div>'; return; }
+  el.innerHTML = ctrlHistoryData.slice().reverse().map(r=>{
+    const cars = placementOrder(r, r.cars || []);
+    const vinner = cars[0];
+    const liste = cars.map(c=> (c===vinner ? `<b>${esc(c.name)}: ${c.laps.length} runder 🏆</b>` : `${esc(c.name)}: ${c.laps.length}`)).join(" · ");
+    return `<div class="card" style="margin:8px 0;">
+      <div class="row" style="justify-content:space-between;">
+        <div><b>Løp #${r.id || "-"}</b> · ${new Date(r.date).toLocaleString("nb-NO")}${r.bane ? " · " + esc(r.bane) : ""}</div>
+        <button class="danger" onclick="slettCtrlRace(${r.id})">🗑</button>
+      </div>
+      <div class="info">${liste || "Ingen runder registrert"}</div>
+    </div>`;
+  }).join("");
+}
+function toggleCtrlHistory(){
+  const el = document.getElementById("ctrlHistory");
+  const on = el.style.display === "none";
+  el.style.display = on ? "block" : "none";
+  document.getElementById("ctrlHistoryBtn") && (document.getElementById("ctrlHistoryBtn").textContent = on ? "📜 Skjul historikk" : "📜 Vis historikk");
+  if(on) renderCtrlHistory();
+}
+// CSV lastes ned fra historikken slik den ligger på tidtakeren (v2.11)
+function lastNedCSV(){
+  if(!ctrlHistoryData || !ctrlHistoryData.length){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ingen løp å eksportere."; return; }
+  const csv = byggCSV(ctrlHistoryData);
+  const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bilbane_resultater.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ CSV-fil lastet ned (" + ctrlHistoryData.length + " løp).";
+}
+// sikkerhetskopi: kontrollen ber om kopien og laster den ned her (v2.13)
+function beOmBackup(){
+  if(!ctrlConn || !ctrlConn.open){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ikke tilkoblet tidtakingen."; return; }
+  try{ ctrlConn.send({ type:"cmd", cmd:"backup" }); }catch(e){}
+  const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Henter sikkerhetskopien fra tidtakeren (kan ta litt tid)...";
+}
+function lastNedBackup(data){
+  if(!data){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "⚠️ Kommer ikke i gang med sikkerhetskopien."; return; }
+  const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ Sikkerhetskopi lastet ned (" + (data.history ? data.history.length : 0) + " løp, " + (data.baner ? data.baner.length : 0) + " baner). Oppbevar den et trygt sted.";
+}
+// slett enkelt løp og all historikk fra kontrollen (v2.13); gjenoppretting gjøres på tidtakeren
+function slettCtrlRace(id){
+  if(!confirm("Slette løp #" + id + " fra tidtakeren?")) return;
+  try{ ctrlConn.send({ type:"cmd", cmd:"slettløp", id }); }catch(e){}
+}
+function slettCtrlHistory(){
+  if(!confirm("Slette ALL historikk på tidtakeren?")) return;
+  try{ ctrlConn.send({ type:"cmd", cmd:"sletthistorikk" }); }catch(e){}
+}
+function slettCtrlRekorder(){
+  if(!confirm("Slette ALLE banerekorder på tidtakeren?")) return;
+  try{ ctrlConn.send({ type:"cmd", cmd:"slettrekorder" }); }catch(e){}
+}
+// oppsettssynkronisering kontroll → tidtaker (v2.12)
+function fyllCtrlSetup(){
+  if(!ctrlSetupData) return;
+  const fokuset = document.activeElement && document.activeElement.id;
+  const sett = (id, val)=>{ const el = document.getElementById(id); if(el && el.id !== fokuset) el.value = val; };
+  sett("ctrlBane", ctrlSetupData.bane || "");
+  sett("ctrlMode", ctrlSetupData.mode || "time");
+  sett("ctrlAmount", ctrlSetupData.amount || 3);
+  sett("ctrlCd", ctrlSetupData.countdown || 6);
+  sett("ctrlMinLap", ctrlSetupData.minLap != null ? ctrlSetupData.minLap : 2);
+  sett("ctrlSens", ctrlSetupData.sens != null ? ctrlSetupData.sens : 30);
+  const navnEl = document.getElementById("ctrlNames");
+  if(navnEl && !(Array.isArray(ctrlSetupData.names) && ctrlSetupData.names.length)) navnEl.innerHTML = "";
+  if(navnEl && Array.isArray(ctrlSetupData.names) && ctrlSetupData.names.length){
+    navnEl.innerHTML = ctrlSetupData.names.map((n,i)=>
+      `<div class="row" style="margin-top:6px;"><label style="margin:0;">Spor ${i+1}:</label><input type="text" id="ctrlName${i}" value="${esc(n)}" style="flex:1;" /></div>`).join("");
+  }
+}
+function sendCtrlSetup(){
+  if(!ctrlConn || !ctrlConn.open){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ikke tilkoblet tidtakingen."; return; }
+  const names = [];
+  for(let i=0; i<(ctrlSetupData && ctrlSetupData.names ? ctrlSetupData.names.length : state.laneCount); i++){
+    const el = document.getElementById("ctrlName"+i);
+    names.push(el ? el.value : "");
+  }
+  const data = {
+    bane: (document.getElementById("ctrlBane").value || "").trim(),
+    mode: document.getElementById("ctrlMode").value,
+    amount: Math.max(1, Math.floor(+document.getElementById("ctrlAmount").value || 3)),
+    countdown: Math.max(1, Math.floor(+document.getElementById("ctrlCd").value || 6)),
+    minLap: +document.getElementById("ctrlMinLap").value || 2,
+    sens: +document.getElementById("ctrlSens").value || 30,
+    names
+  };
+  try{ ctrlConn.send({ type:"cmd", cmd:"setup", data }); }catch(e){}
+  const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Sender oppsett...";
+}
 function renderControl(d){
-  const el = document.getElementById("ctrlClock"); if(el) el.textContent = fmtTime(d.elapsedMs || 0);
+  // nedtelling på kontrollen: tall, pip per sekund og GO!-signal (v2.10)
+  const clockEl = document.getElementById("ctrlClock");
+  if(d.phase==="countdown"){
+    const sek = Math.max(1, Math.ceil((d.countdownMs||0)/1000));
+    if(clockEl) clockEl.textContent = String(sek);
+    if(sek !== ctrlCdLast){ ctrlCdLast = sek; if(sek<=3) beep(880, 0.16, 0.5, "square"); else beep(660, 0.12, 0.35); }
+  } else {
+    if(ctrlCdLast !== null){ ctrlCdLast = null; try{ startSignal(); }catch(e){} }
+    if(clockEl) clockEl.textContent = fmtTime(d.elapsedMs || 0);
+  }
+  // rundelyd og blink ved nye passeringer, målsignal ved ferdig (v2.11)
+  if(d.phase==="running" && ctrlLastCounts){
+    (d.cars||[]).forEach((c,i)=>{ if((c.count||0) > (ctrlLastCounts[i]||0)){ ctrlFlashes[i] = Date.now(); try{ lapSound(i); }catch(e){} } });
+  }
+  if(d.phase==="finished" && ctrlLastPhase!=="finished"){ try{ finishSignal(); }catch(e){} }
+  ctrlLastPhase = d.phase;
+  ctrlLastCounts = (d.cars||[]).map(c=>c.count||0);
   const info = document.getElementById("ctrlInfo");
   if(info){
     const faseTxt = d.phase==="countdown" ? "Nedtelling..."
@@ -2774,13 +3042,35 @@ function renderControl(d){
     lanesEl.innerHTML = d.names.map((n,i)=>{
       const c = d.cars[i] || {};
       const pill = c.finished ? '<span class="pill">MÅL</span>' : (c.dnf ? '<span class="pill">DNF</span>' : (d.phase==="running" && d.mode==="time" && d.timeUp ? '<span class="pill">⏱ Ute å kjører</span>' : ""));
-      return `<div class="card lane" style="border-left-color:${LANE_COLORS[i] || "#33415c"}; margin:8px 0;">`
+      const flash = ctrlFlashes[i] && (Date.now() - ctrlFlashes[i] < 1200);
+      // løpsutvikling per bil: siste/beste rundetid og åpnebar rundeliste (v2.20)
+      const du = c.durations || [];
+      const siste = du.length ? du[du.length-1] : null;
+      const best = du.length ? Math.min(...du) : null;
+      const bestGlobal = du.length && d.cars.some(x=>(x.durations||[]).length) ? Math.min(...d.cars.flatMap(x=>x.durations||[Infinity])) : Infinity;
+      const apen = ctrlOpenLanes.has(i);
+      const liste = apen ? du.map((l,li)=>({ l, li })).slice().reverse().map(x=>
+        `<span style="display:inline-block; margin:2px 6px 2px 0; font-variant-numeric:tabular-nums;">R${x.li+1} <b>${fmtLap(x.l)}</b>${x.l===best?" ⭐":""}</span>`).join("") : "";
+      return `<div class="card lane" style="border-left-color:${LANE_COLORS[i] || "#33415c"}; margin:8px 0;${flash ? "box-shadow: 0 0 0 3px " + (LANE_COLORS[i] || "#33415c") + "; background:" + (LANE_COLORS[i] || "#33415c") + "22;" : ""}">`
         + `<div class="row" style="justify-content:space-between;"><b><span style="color:${LANE_COLORS[i] || "#888"};">●</span> ${esc(n)}</b>${pill}`
-        + `<span style="font-variant-numeric:tabular-nums;"><b>${c.count || 0}</b> runder</span></div></div>`;
+        + `<span style="font-variant-numeric:tabular-nums;"><b>${c.count || 0}</b> runder</span></div>`
+        + `<div class="row" style="margin-top:4px; font-variant-numeric:tabular-nums;">`
+        + `<span>Siste: <b>${siste!==null?fmtLap(siste):"-"}</b></span>`
+        + `<span>Best: <b style="${best!==null&&best<=bestGlobal?"color:#fbbf24;":""}">${best!==null?fmtLap(best):"-"}${best!==null&&best<=bestGlobal?" 🏆":""}</b></span>`
+        + `<button style="padding:2px 10px; font-size:.8rem;" onclick="toggleCtrlLane(${i})">${apen?"Skjul runder":"Alle runder"}</button>`
+        + `</div>`
+        + (apen && du.length ? `<div style="margin-top:6px;">${liste}</div>` : "")
+        + `</div>`;
     }).join("");
   }
 }
+// vis/skjul hele rundelisten per bil på kontrollen (v2.20)
+let ctrlOpenLanes = new Set();
+function toggleCtrlLane(i){
+  if(ctrlOpenLanes.has(i)) ctrlOpenLanes.delete(i); else ctrlOpenLanes.add(i);
+}
 let specLastCounts = null; // oppdager nye passeringer på skjermen
+let specCdLast = null;    // nedtellingstellern på skjermen (v2.10)
 let specFlashes = [];      // tidspunkt for siste passering per spor
 let specLastPhase = "idle";
 // ---------- Historikk på liveskjermen ----------
@@ -2832,7 +3122,14 @@ function renderSpectator(d){
   }
   specLastPhase = d.phase;
   specLastCounts = d.cars.map(c=>c.count);
-  document.getElementById("specClock").textContent = d.phase==="running" ? fmtTime(d.elapsedMs) : (d.phase==="finished" ? fmtTime(d.elapsedMs) + " 🏁" : fmtTime(0));
+  document.getElementById("specClock").textContent = d.phase==="running" ? fmtTime(d.elapsedMs)
+    : (d.phase==="finished" ? fmtTime(d.elapsedMs) + " 🏁"
+    : (d.phase==="countdown" ? String(Math.max(1, Math.ceil((d.countdownMs||0)/1000))) : fmtTime(0)));
+  // nedtelling på skjermen: pip per sekund og GO!-signal (v2.10)
+  if(d.phase==="countdown"){
+    const sek = Math.max(1, Math.ceil((d.countdownMs||0)/1000));
+    if(sek !== specCdLast){ specCdLast = sek; if(sek<=3) beep(880, 0.16, 0.5, "square"); else beep(660, 0.12, 0.35); }
+  } else if(specCdLast !== null){ specCdLast = null; try{ startSignal(); }catch(e){} }
   const clubTxt = d.club ? d.club + " · " : "";
   document.getElementById("specInfo").textContent = clubTxt +
     (d.phase==="running" ? (d.mode==="train" ? "Treningsmodus" : (d.mode==="time" ? (d.timeUp ? "⏱ Tiden er ute – kjør inn til mål!" : `Tidsbasert: ${d.amount} min`) : `Rundebasert: ${d.amount} runder`))
