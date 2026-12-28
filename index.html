@@ -383,19 +383,19 @@
     <p class="info">Endre og send til tidtakeren. Sonene må fortsatt tegnes på tidtakeren (de følger kamerabildet).</p>
     <div class="row">
       <label style="margin:0;">Bane:</label>
-      <input type="text" id="ctrlBane" style="flex:1;" placeholder="Banenavn" />
+      <input type="text" id="ctrlBane" style="flex:1;" placeholder="Banenavn" onchange="merkCtrlDirty('ctrlBane')" />
     </div>
     <div class="row">
       <label style="margin:0;">Modus:</label>
-      <select id="ctrlMode"><option value="time">Tidsbasert (min)</option><option value="laps">Rundebasert (runder)</option></select>
+      <select id="ctrlMode" onchange="merkCtrlDirty('ctrlMode')"><option value="time">Tidsbasert (min)</option><option value="laps">Rundebasert (runder)</option></select>
       <label style="margin:0;">Lengde:</label>
-      <input type="number" id="ctrlAmount" min="1" style="width:80px;" />
+      <input type="number" id="ctrlAmount" min="1" style="width:80px;" onchange="merkCtrlDirty('ctrlAmount')" /> <span id="ctrlAmountLabel" style="color:#9fb3d1;">min</span>
     </div>
     <div class="row">
       <label style="margin:0;">Nedtelling (sek):</label>
-      <input type="number" id="ctrlCd" min="1" style="width:80px;" />
+      <input type="number" id="ctrlCd" min="1" style="width:80px;" onchange="merkCtrlDirty('ctrlCd')" />
       <label style="margin:0;">Minste rundetid (sek):</label>
-      <input type="number" id="ctrlMinLap" min="0.5" step="0.5" style="width:80px;" />
+      <input type="number" id="ctrlMinLap" min="0.5" step="0.5" style="width:80px;" onchange="merkCtrlDirty('ctrlMinLap')" />
     </div>
     <div id="ctrlNames"></div>
     <div class="row" style="margin-top:8px;">
@@ -423,7 +423,7 @@
     <div id="ctrlSensBox" style="display:none; margin-top:8px;">
       <div class="row">
         <label style="margin:0;">Følsomhet:</label>
-        <input type="range" id="ctrlSens" min="5" max="80" style="flex:1;" />
+        <input type="range" id="ctrlSens" min="5" max="80" style="flex:1;" oninput="merkCtrlDirty('ctrlSens')" />
       </div>
       <div class="row" style="margin-top:6px;">
         <button class="primary" onclick="sendCtrlSens()">💾 Send følsomhet til tidtakeren</button>
@@ -1095,6 +1095,9 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.32", date:"28.12.2026", items:[
+    "Modusbytte på kontrollenheten virker nå: lengdefeltet skifter mellom min og runder med fornuftig standardverdi, og endringer blir ikke overskrevet av tidtakerens synk før de er sendt og bekreftet"
+  ]},
   { v:"v2.31", date:"28.12.2026", items:[
     "Sluttresultatet vises nå på kontrollenheten like etter målgang, med samme informasjon og utseende som på tidtakeren: plassering, spor, bil, runder, beste rundetid og løpstid i samme tabell"
   ]},
@@ -1158,7 +1161,7 @@ const CHANGELOG = [
     "«⬇ Sikkerhetskopi til denne enheten»: kopien hentes fra tidtakeren og lastes ned på kontrollenheten. Gjenoppretting gjøres fortsatt på tidtakeren (der dataene hører hjemme)"
   ]},
   { v:"v2.12", date:"26.12.2026", items:[
-    "Oppsettssynkronisering: kontrollenheten kan endre bane, modus, lengde, nedtelling, minimumstid mellom runder, følsomhet og bilnavn per spor, og sende til tidtakeren med én knapp («💾 Send oppsett»). Oppsettet på tidtakeren vises automatisk på kontrollen ved tilkobling og ved endringer – fra v2.30 med hurtigvalg av fører og bil fra biblioteket (spor for spor, med duplikatkontroll), og endringer på tidtakeren sendes med én gang og hvert 10. sekund",
+    "Oppsettssynkronisering: kontrollenheten kan endre bane, modus, lengde, nedtelling, minimumstid mellom runder, følsomhet og bilnavn per spor, og sende til tidtakeren med én knapp («💾 Send oppsett»). Oppsettet på tidtakeren vises automatisk på kontrollen ved tilkobling og ved endringer – fra v2.30 med hurtigvalg av fører og bil fra biblioteket (spor for spor, med duplikatkontroll), og endringer på tidtakeren sendes med én gang og hvert 10. sekund. Fra v2.32 blir endringer gjort på kontrollenheten liggende til de er sendt (tidtakerens synk overskriver dem ikke), og lengdefeltet skifter mellom min og runder når modusen endres",
     "Sonene tegnes fortsatt på tidtakeren (de følger kamerabildet); oppsendt oppsett avvises mens et løp pågår"
   ]},
   { v:"v2.11", date:"26.12.2026", items:[
@@ -3229,7 +3232,11 @@ function joinControl(code){
       ctrlSettTilkoblet();
       if(d && d.type==="race") renderControl(d);
       if(d && d.type==="club") renderClubHead(d, "ctrlClubHead");
-      if(d && d.type==="ack"){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = (d.ok ? "✅ " : "⚠️ ") + (d.text || ""); }
+      if(d && d.type==="ack"){
+        // v2.32: bekreftet oppsett – lokale endringer er kommet fram og kan ikke lenger overskrives av synken
+        if(d.ok && ctrlDirtySent && Date.now() - ctrlDirtySent < 15000){ ctrlDirty.clear(); ctrlDirtySent = 0; }
+        const el = document.getElementById("ctrlStatus"); if(el) el.textContent = (d.ok ? "✅ " : "⚠️ ") + (d.text || "");
+      }
       if(d && d.type==="history"){ ctrlHistoryData = d.races || []; renderCtrlHistory(); }
       if(d && d.type==="setup"){ ctrlSetupData = d.data || null; fyllCtrlSetup(); }
       if(d && d.type==="backup"){ lastNedBackup(d.data); }
@@ -3346,7 +3353,23 @@ function slettCtrlRekorder(){
   try{ ctrlConn.send({ type:"cmd", cmd:"slettrekorder" }); }catch(e){}
 }
 // oppsettssynkronisering kontroll → tidtaker (v2.12)
+// v2.32: lokale endringer i oppsettet på kontrollenheten markeres som "urente" –
+// tidtakerens synk (hvert 10. sekund) skal ikke overskrive dem før de er sendt
+let ctrlDirty = new Set();
+let ctrlDirtySent = 0; // når ble oppsettet sist sendt – en bekreftelse fra tidtakeren rydder flaggene
+function merkCtrlDirty(id){ ctrlDirty.add(id); if(id==="ctrlMode") ctrlModeEndret(); }
+// v2.32: modusbytte på kontrollenheten – enhet på lengdefeltet og fornuftig standardverdi, som på tidtakeren
+function ctrlModeEndret(){
+  const isTime = document.getElementById("ctrlMode").value === "time";
+  const lbl = document.getElementById("ctrlAmountLabel"); if(lbl) lbl.textContent = isTime ? "min" : "runder";
+  const amt = document.getElementById("ctrlAmount");
+  if(amt) amt.value = isTime ? 3 : 10; // minutter og runder er ikke sammenlignbare – nullstill, som på tidtakeren
+  ctrlDirty.add("ctrlMode"); ctrlDirty.add("ctrlAmount");
+  const mEl = document.getElementById("ctrlStartModusTxt");
+  if(mEl) mEl.textContent = isTime ? "Valgt løp: Tidsbasert · 3 min" : "Valgt løp: Rundebasert · 10 runder";
+}
 function fyllCtrlSetup(){
+
   if(!ctrlSetupData) return;
   renderCtrlSporValg();
   // v2.30: vis valgt løpsmodus ved Start-knappen også før første løp
@@ -3355,13 +3378,16 @@ function fyllCtrlSetup(){
     mEl.textContent = ctrlSetupData.mode==="time" ? "Valgt løp: Tidsbasert · " + (ctrlSetupData.amount || "-") + " min" : "Valgt løp: Rundebasert · " + (ctrlSetupData.amount || "-") + " runder";
   }
   const fokuset = document.activeElement && document.activeElement.id;
-  const sett = (id, val)=>{ const el = document.getElementById(id); if(el && el.id !== fokuset) el.value = val; };
+  // v2.32: felt som er endret lokalt og ikke sendt ennå, overskrives ikke av tidtakerens synk
+  const sett = (id, val)=>{ const el = document.getElementById(id); if(el && el.id !== fokuset && !ctrlDirty.has(id)) el.value = val; };
   sett("ctrlBane", ctrlSetupData.bane || "");
   sett("ctrlMode", ctrlSetupData.mode || "time");
   sett("ctrlAmount", ctrlSetupData.amount || 3);
   sett("ctrlCd", ctrlSetupData.countdown || 6);
   sett("ctrlMinLap", ctrlSetupData.minLap != null ? ctrlSetupData.minLap : 2);
   sett("ctrlSens", ctrlSetupData.sens != null ? ctrlSetupData.sens : 30);
+  const albl = document.getElementById("ctrlAmountLabel"); // v2.32: enheten på lengdefeltet følger modusen
+  if(albl && !ctrlDirty.has("ctrlMode")) albl.textContent = (ctrlSetupData.mode==="time") ? "min" : "runder";
   const navnEl = document.getElementById("ctrlNames");
   const bib = (ctrlSetupData.bibliotek && typeof ctrlSetupData.bibliotek === "object") ? ctrlSetupData.bibliotek : { forere: [], biler: [] };
   if(navnEl && !(Array.isArray(ctrlSetupData.names) && ctrlSetupData.names.length)) navnEl.innerHTML = "";
@@ -3449,6 +3475,7 @@ function sendCtrlSetup(){
     sens: +document.getElementById("ctrlSens").value || 30,
     names
   };
+  ctrlDirtySent = Date.now(); // v2.32: oppsettet er sendt – bekreftelsen rydder de urente feltene
   try{ ctrlConn.send({ type:"cmd", cmd:"setup", data }); }catch(e){}
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Sender oppsett...";
 }
