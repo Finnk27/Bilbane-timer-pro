@@ -1101,6 +1101,9 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.10", date:"28.12.2026", items:[
+    "Etter målgang ligger tabellen for det siste kjørte heatet nå alltid øverst – på tidtakerens Turnering-fane, kontrollenheten og live-skjermen – slik at resultatet av siste løp vises først, før poengtabellene og de eldre heatene (gjelder kvalifisering og finaler)"
+  ]},
   { v:"v3.9", date:"28.12.2026", items:[
     "Turneringsmodus på live-skjerm og kontrollenhet: mens et heat pågår er klokke, passeringer, runder og tider nå øverst – turneringstabellene holdes skjult til målgang, og kommer tilbake på toppen med det ferske heatresultatet straks heatet er ferdig (uavhengig av om det er kvalifisering eller finale)"
   ]},
@@ -1536,7 +1539,7 @@ const HELP_HTML = `
 <p><b>Underveis:</b> tabellen viser poeng og plasseringer etter hvert heat. En turnering kan gjenopptas etter app-omstart, avsluttes eller kanselleres. Turneringsdata lagres på tidtakerenheten.</p>
 <p><b>Turneringsleder og biler (nytt i 3.1):</b> oppgi turneringsleder i oppsettet – lederen godkjenner bilbytter underveis. Førerne oppføres med lag fra biblioteket, og hver fører velger sin bil, som i vanlig racing. Får en bil tekniske problemer, bytter føreren bil etter at turneringslederen har godkjent byttet; det nye bilvalget gjelder fra neste heat.</p>
 <p><b>Pause før finalene (nytt i 3.2):</b> etter at alle kvalifiseringsheatene er kjørt, blir poengtabellen stående i Turnering-fanen, og finalene startes ikke før du trykker «🏁 Start finalene». Kvalifiseringstabellen står også synlig mens finalene kjøres.</p>
-<p><b>Visning på skjermene underveis (nytt i 3.9):</b> mens et heat pågår, er klokke, passeringer, runder og tider øverst på live-skjermen og kontrollenheten – turneringstabellene er skjult til målgang og kommer tilbake på toppen med det ferske heatresultatet straks heatet er ferdig. Dette gjelder både kvalifisering og finaler.</p>
+<p><b>Visning på skjermene underveis (nytt i 3.9):</b> mens et heat pågår, er klokke, passeringer, runder og tider øverst på live-skjermen og kontrollenheten – turneringstabellene er skjult til målgang og kommer tilbake på toppen med det ferske heatresultatet straks heatet er ferdig. Dette gjelder både kvalifisering og finaler. <b>Siste løp først (nytt i 3.10):</b> etter målgang ligger tabellen for det siste kjørte heatet alltid øverst – på tidtakerens Turnering-fane, på kontrollenheten og på live-skjermen – slik at resultatet av siste løp vises før poengtabellene og de eldre heatene.</p>
 <p><b>Finalerekkefølge og løpsformat (nytt i 3.3):</b> finalene kjøres alltid med de sist rangerte først (C – B – A), slik at A-finalen blir det siste som kjøres. Løpsformatet (rundebasert med antall runder, eller tidsbasert med lengde i minutter) velges rett før første kvalifiseringsheat og på nytt i pausen før finalene startes.</p>
 <p><b>Poeng på skjermene (nytt i 3.4):</b> sluttresultatet viser poengene fra finalen, og kolonnene Fører og Lag står rett. Kvalifiseringstabellen, ferdige finaler og sluttresultatet sendes til live-skjermer og kontrollenheter, og poengstillingen vises der også mellom hver finale.</p>
 <p><b>Beste rundetid i finalene (nytt i 3.5):</b> har to førere i samme finale likt poengantall, vinner den med best rundetid i finalen – dette avgjør rangeringen i finaleresultatet og i sluttresultatet. Sluttresultatet har en egen kolonne med hver finalists beste rundetid, og hele tabellen vises på alle skjermer når turneringen er ferdig.</p>
@@ -3326,6 +3329,28 @@ function turnTabellHTML(tittel, rader){
 }
 
 // resultat-tabell for ett finalheat: finalenavn og heatnummer i overskriften, spor per fører (v3.6)
+// v3.10: det siste fullførte heatet i turneringen – tabellen legges øverst over de øvrige poengtabellene
+function sisteHeatData(){
+  if(!T) return null;
+  if(T.fase==="finaler" || T.fase==="ferdig"){
+    const fra = T.fase==="ferdig" ? (T.finaler||[]).length-1 : Math.min(T.finIndex||0, (T.finaler||[]).length-1);
+    for(let fi=fra; fi>=0; fi--){
+      const f = T.finaler[fi];
+      const ant = (f.heatPlassinger||[]).length;
+      if(ant) return { f, ant };
+    }
+    return null;
+  }
+  const ant = (T.heatPlassinger||[]).length;
+  return ant ? { f: null, ant } : null;
+}
+function sisteHeatTabellHTML(){
+  const s = sisteHeatData();
+  if(!s) return "";
+  return s.f
+    ? turnHeatTabellHTML(s.f.navn + " heat " + s.ant, s.f.heats[s.ant-1], s.f.heatPlassinger[s.ant-1])
+    : turnHeatTabellHTML("Kvalifisering heat " + s.ant, T.heats[s.ant-1], T.heatPlassinger[s.ant-1]);
+}
 function turnHeatTabellHTML(tittel, heat, rad){
   if(!rad || !rad.length) return "";
   const sporFor = n => { const x = (heat||[]).find(y=>y.forer===n); return x ? x.spor : null; };
@@ -3340,9 +3365,10 @@ function turnHeatTabellHTML(tittel, heat, rad){
 }
 
 // alle kjørte heat i en finale som resultattabeller, i heatrekkefølge (v3.6)
-function turnFinHeatTabeller(f){
+function turnFinHeatTabeller(f, hoppOverSiste){ // v3.10: hoppOverSiste sløyfer siste heat-tabell – den ligger allerede øverst
+  const ant = (f.heatPlassinger||[]).length - (hoppOverSiste||0);
   let h = "";
-  for(let i=0; i<(f.heatPlassinger||[]).length; i++) h += turnHeatTabellHTML(f.navn + " heat " + (i+1), f.heats[i], f.heatPlassinger[i]);
+  for(let i=0; i<ant; i++) h += turnHeatTabellHTML(f.navn + " heat " + (i+1), f.heats[i], f.heatPlassinger[i]);
   return h;
 }
 
@@ -3401,6 +3427,7 @@ function renderTurnering(){
         '<select id="turnByttBil"><option value="">Velg bil…</option>' + (loadBib().biler||[]).map(b=>'<option value="'+esc(b)+'">'+esc(b)+'</option>').join("") + '</select> ' +
         '<button onclick="turnByttBilGodkjenn()">Godkjenn bytte</button><br /><span class="info">Turneringslederen ('+esc(T.leder||"")+') godkjenner byttet – det nye bilvalget gjelder fra neste heat.</span></div>' : "") +
     '<button class="danger" onclick="avsluttTurnering()">🗑 Avslutt turnering</button></div>';
+  html += sisteHeatTabellHTML(); // v3.10: siste kjørte heat ligger øverst – resultatet av siste løp vises først
   if(T.fase==="kvalferdig"){
     html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Kvalifiseringen er ferdig</h2>' +
       '<p class="info">Alle kvalifiseringsheatene er kjørt, og poengtabellen står nedenfor. Finalene settes opp og startes når du velger.</p>' +
@@ -3425,6 +3452,7 @@ function renderTurnering(){
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
   }
   if(T.fase==="finaler"){
+    const sisteFin = sisteHeatData(); // v3.10: siste kjørte heat ligger øverst, sløyfes i finalens egen kort
     T.finaler.forEach((f, fi)=>{
       const ferdig = f.heatIndex >= f.heats.length;
       html += '<div class="card" style="margin-top:12px;"><div class="row" style="justify-content:space-between; align-items:center;">' +
@@ -3436,7 +3464,7 @@ function renderTurnering(){
           T.aktiveSpor.map(si=>'<label style="margin-right:8px;"><input type="checkbox" '+(f.spor.includes(si)?"checked":"")+' onchange="turnSetFinSpor('+fi+','+si+')" /> Spor '+(si+1)+'</label>').join("") +
           ' <span class="info">Finalen bruker like mange spor som det er førere – et nytt spor bytter ut det siste valgte.</span></div>';
       }
-      html += turnFinHeatTabeller(f); // v3.6: resultat per heat med finalenavn, heatnummer og spor
+      html += turnFinHeatTabeller(f, sisteFin && sisteFin.f===f ? sisteFin.ant : 0); // v3.6: resultat per heat, v3.10: siste heat ligger øverst
       if(!ferdig){
         const heat = f.heats[f.heatIndex];
         html += '<div style="margin-top:6px;">Heat '+(f.heatIndex+1)+': ' + heat.map(x=>'<span class="pill" style="margin:2px;"><span style="color:'+(LANE_COLORS[x.spor]||"#33415c")+';">●</span> Spor '+(x.spor+1)+' · '+esc(x.forer)+'</span>').join(" ") + '</div>';
@@ -3451,7 +3479,8 @@ function renderTurnering(){
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger)); // v3.2: poengtabellen blir stående
   }
   if(T.fase==="ferdig"){
-    (T.finaler||[]).forEach(f=>{ html += turnFinHeatTabeller(f); }); // v3.7: heat-tabellene står også når alt er kjørt
+    const sisteFerdig = sisteHeatData(); // v3.10: siste kjørte heat ligger øverst
+    (T.finaler||[]).forEach(f=>{ html += turnFinHeatTabeller(f, sisteFerdig && sisteFerdig.f===f ? sisteFerdig.ant : 0); }); // v3.7: heat-tabellene står også når alt er kjørt, v3.10: siste heat øverst
     html += turnSluttHTML(); // v3.4: sluttresultat med riktig kolonnerekkefølge og poeng
     html += '<div class="card" style="margin-top:12px;"><div class="row" style="margin-top:10px;"><button class="primary" onclick="nyTurnering()">🏆 Ny turnering</button></div></div>';
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
@@ -3476,10 +3505,11 @@ function turnSluttHTML(){
 // turneringsstillinger til live-skjerm og kontroll: vises også mellom finalene (v3.4)
 function turnStillingHTML(){
   if(!T) return "";
-  let h = "";
+  let h = sisteHeatTabellHTML(); // v3.10: siste kjørte heat ligger øverst – resultatet av siste løp vises først
   if(T.heatPlassinger && T.heatPlassinger.length) h += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
   if(T.fase==="finaler" || T.fase==="ferdig"){
-    (T.finaler||[]).forEach(f=>{ h += turnFinHeatTabeller(f); if(T.fase!=="ferdig" && f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankFinale(f.heatPlassinger)); });
+    const siste = sisteHeatData(); // v3.10: unngå at siste heat-tabell vises to ganger
+    (T.finaler||[]).forEach(f=>{ h += turnFinHeatTabeller(f, siste && siste.f===f ? siste.ant : 0); if(T.fase!=="ferdig" && f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankFinale(f.heatPlassinger)); });
   }
   if(T.fase==="ferdig") h += turnSluttHTML();
   if(!h) return "";
