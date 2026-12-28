@@ -1099,6 +1099,10 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.3", date:"28.12.2026", items:[
+    "Finalene avvikles alltid med de sist rangerte først (C – B – A) – A-finalen kjøres sist",
+    "Løpsformatet (runder/antall eller tid/lengde) velges rett før det første kvalifiseringsheatet, og på nytt i pausen før finalene startes"
+  ]},
   { v:"v3.2", date:"28.12.2026", items:[
     "Etter kvalifiseringsheatene blir poengtabellen stående, og finalene startes først når du trykker «Start finalene»",
     "Kvalifiseringstabellen står også synlig mens finalene kjøres"
@@ -1502,6 +1506,7 @@ const HELP_HTML = `
 <p><b>Underveis:</b> tabellen viser poeng og plasseringer etter hvert heat. En turnering kan gjenopptas etter app-omstart, avsluttes eller kanselleres. Turneringsdata lagres på tidtakerenheten.</p>
 <p><b>Turneringsleder og biler (nytt i 3.1):</b> oppgi turneringsleder i oppsettet – lederen godkjenner bilbytter underveis. Førerne oppføres med lag fra biblioteket, og hver fører velger sin bil, som i vanlig racing. Får en bil tekniske problemer, bytter føreren bil etter at turneringslederen har godkjent byttet; det nye bilvalget gjelder fra neste heat.</p>
 <p><b>Pause før finalene (nytt i 3.2):</b> etter at alle kvalifiseringsheatene er kjørt, blir poengtabellen stående i Turnering-fanen, og finalene startes ikke før du trykker «🏁 Start finalene». Kvalifiseringstabellen står også synlig mens finalene kjøres.</p>
+<p><b>Finalerekkefølge og løpsformat (nytt i 3.3):</b> finalene kjøres alltid med de sist rangerte først (C – B – A), slik at A-finalen blir det siste som kjøres. Løpsformatet (rundebasert med antall runder, eller tidsbasert med lengde i minutter) velges rett før første kvalifiseringsheat og på nytt i pausen før finalene startes.</p>
 
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
@@ -3164,6 +3169,7 @@ function lagTurnFinaler(){
     const spor = grp.length >= L ? T.aktiveSpor.slice() : T.aktiveSpor.slice(0, grp.length);
     return { navn: String.fromCharCode(65+idx)+"-finale", forere: grp, spor, heatIndex: 0, heatPlassinger: [], heats: lagHeatOppsett(grp, spor), plasseringer: null };
   });
+  T.finaler.reverse(); // v3.3: de sist rangerte finalene kjøres først (C – B – A), A-finalen alltid sist
   T.finIndex = 0;
   T.fase = "finaler";
 }
@@ -3171,13 +3177,24 @@ function lagTurnFinaler(){
 // sluttresultatet: finalene stables i rekkefølge, eventuell enkeltfører til slutt (v3.0)
 function byggTurnSlutt(){
   T.slutt = [];
-  T.finaler.forEach(f=>{ (f.plasseringer || f.forere.slice()).forEach(n=>T.slutt.push({ navn:n, kilde:f.navn })); });
+  T.finaler.slice().reverse().forEach(f=>{ // v3.3: A-finalen teller øverst i sluttresultatet
+    (f.plasseringer || f.forere.slice()).forEach(n=>T.slutt.push({ navn:n, kilde:f.navn })); });
   if(T.restForer) T.slutt.push({ navn:T.restForer, kilde:"sisteplass uten finale" });
   T.fase = "ferdig";
   state.tournamentAktiv = false;
   msg("Turneringen er ferdig – sluttresultatet ligger i Turnering-fanen.", "ok");
 }
 
+// v3.3: løpsformat (runder/antall eller tid/lengde) velges før 1. kvalifiseringsheat og før 1. finaleheat
+function turnHeatFormat(fase, felt, v){
+  if(!T) return;
+  const fmt = fase==="kval" ? T.kvalFormat : T.finFormat;
+  if(!fmt) return;
+  if(felt==="mode") fmt.mode = (v==="time" ? "time" : "laps");
+  else fmt.amount = Math.max(1, Math.floor(+v||1));
+  lagreTurn();
+  renderTurnering();
+}
 // sporvalg for en finale: like mange spor som førere; nytt spor bytter ut det siste valgte (v3.0)
 function turnSetFinSpor(fi, si){
   if(!T || !T.finaler[fi]) return;
@@ -3269,12 +3286,19 @@ function renderTurnering(){
   if(T.fase==="kvalferdig"){
     html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Kvalifiseringen er ferdig</h2>' +
       '<p class="info">Alle kvalifiseringsheatene er kjørt, og poengtabellen står nedenfor. Finalene settes opp og startes når du velger.</p>' +
-      '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startTurnFinaler()">🏁 Start finalene</button></div></div>';
-    html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
+      '<div class="row" style="margin-top:6px;"><label style="margin:0;">Løpsformat for finalene:</label>' +
+        '<select onchange="turnHeatFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(T.finFormat.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(T.finFormat.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
+        '<input type="number" min="1" value="'+T.finFormat.amount+'" style="width:70px;" onchange="turnHeatFormat(\'fin\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter – velges før første finaleheat</span></div>' +
+      '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startTurnFinaler()">🏁 Start finalene</button></div></div>';    html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
   }
   if(T.fase==="kval"){
     const heat = T.heats[T.heatIndex];
     html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Heat ' + (T.heatIndex+1) + ' av ' + T.heats.length + '</h2>';
+    if(T.heatIndex===0){
+      html += '<div class="row" style="margin-top:6px;"><label style="margin:0;">Løpsformat for kvalifiseringen:</label>' +
+        '<select onchange="turnHeatFormat(\'kval\',\'mode\',this.value)"><option value="laps"'+(T.kvalFormat.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(T.kvalFormat.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
+        '<input type="number" min="1" value="'+T.kvalFormat.amount+'" style="width:70px;" onchange="turnHeatFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter – velges før første heat</span></div>';
+    }
     if(heat){
       html += heat.map(x=>'<div class="row"><span style="color:'+(LANE_COLORS[x.spor]||"#33415c")+';">●</span> Spor '+(x.spor+1)+': <b>'+esc(x.forer)+'</b>'+(turnLagFor(x.forer)?" ("+esc(turnLagFor(x.forer))+")":"")+(turnBilFor(x.forer)?" · "+esc(turnBilFor(x.forer)):"")+'</div>').join("");
       html += '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startNesteTurnHeat()">🏁 Start heat '+(T.heatIndex+1)+'</button></div>';
