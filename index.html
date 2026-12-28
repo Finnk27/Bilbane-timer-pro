@@ -100,7 +100,7 @@
       </div>
       <div>
         <label id="amountLabel">Antall minutter</label>
-        <input type="number" id="raceAmount" value="3" min="1" step="1" />
+        <input type="number" id="raceAmount" value="3" min="1" step="1" oninput="oppdaterStartModusTxt()" />
       </div>
       <div>
         <label>Nedtelling (sek)</label>
@@ -226,6 +226,7 @@
         <button class="danger" onclick="abortRace()">Avbryt</button>
         <button id="btnSortLead" onclick="toggleSortLead()">⇅ Leder øverst: på</button>
       </div>
+      <div id="startModusTxt" style="color:#9fb3d1; font-size:.8rem; margin-top:6px; text-align:center;"></div>
       <div id="simBar" style="display:none;"></div>
     </div>
   </div>
@@ -353,6 +354,7 @@
       <button id="ctrlReset" style="display:none;" onclick="sendCtrlCmd('nullstill')">↺ Nullstill</button>
       <button class="danger" onclick="sendCtrlCmd('avbryt')">✖ Avbryt</button>
     </div>
+    <div id="ctrlStartModusTxt" style="color:#9fb3d1; font-size:.8rem; margin-top:6px; text-align:center;"></div>
     <p class="info" id="ctrlStatus" style="margin-top:10px;">Ikke tilkoblet.</p>
     <div class="row" style="margin-top:8px;">
       <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
@@ -959,6 +961,14 @@ function updateModeUI(){
   const amt = document.getElementById("raceAmount");
   amt.value = isTime ? 3 : 10;
   amt.min = 1;
+  oppdaterStartModusTxt();
+}
+// liten tekst ved Start-knappen: viser valgt løpstype og mengde (v2.25)
+function oppdaterStartModusTxt(){
+  const el = document.getElementById("startModusTxt"); if(!el) return;
+  const m = document.getElementById("mode").value;
+  const a = Math.max(1, Math.floor(+document.getElementById("raceAmount").value || (m==="time"?3:10)));
+  el.textContent = m==="time" ? "Valgt løp: Tidsbasert · " + a + " min" : "Valgt løp: Rundebasert · " + a + " runder";
 }
 function renderLanePick(){
   const el = document.getElementById("lanePick");
@@ -1043,6 +1053,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.25", date:"28.12.2026", items:[
+    "Statuslinjen på kontrollenheten viser nå faktisk status: «✅ Tilkoblet tidtakingen (kode ...)» så snart forbindelsen er oppe, i stedet for å bli stående på «Kobler til tidtakingen...»",
+    "Resultatlisten på tidtakeren: rammen i sporfargen omslutter nå hele resultatraden (plass, bil, runder, beste rundetid og løpstid), ikke bare bilnavnet – vinnerraden beholder blå bakgrunn og utheving",
+    "Ved Start-knappen står det nå i liten skrift hvilket løp som er valgt («Valgt løp: Tidsbasert · 3 min» / «Rundebasert · 10 runder»), både på tidtakeren og kontrollenheten; teksten følger med når modus eller mengde endres – også via oppsetts-synk"
+  ]},
   { v:"v2.24", date:"28.12.2026", items:[
     "Tidsbaserte løp: når tiden renner ut avsluttes løpet umiddelbart, og resultatet rangeres etter nye regler – flest fullførte runder vinner; ved likt rundetall teller tiden på siste fullførte runde (kortest vinner), og bilene bak i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). DNF er bortfalt – alle biler får plassering",
     "Falsk start avbryter nå hele løpet: nedtellingen stoppes, «⚠️ FALSK START» vises med bilens navn, og Start-knappen blir klar igjen. Løpsnummeret brukes til neste start – det tildeles først når et løp fullføres og lagres, så ingen nummer går tapt",
@@ -2029,15 +2044,15 @@ function renderResultSummary(){
     <p><b>🏆 Vinner: ${winner.name}</b> med ${winner.laps.length} runder${winner.totalMs!=null ? " på " + fmtTime(winner.totalMs) : ""}</p>
     <p class="info">Løp #${res.id || "-"} · Dato: ${new Date(res.date).toLocaleString("nb-NO")}${res.bane ? " · Bane: " + res.bane : ""}${res.club ? " · " + res.club : ""}</p>
     <table><tr><th>Plass</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th></tr>${
-    rader.map((rd,pi)=>`<tr${rd.isWinner?' style="background:rgba(37,99,235,.25); font-weight:700;"':''}><td>${pi+1}.</td><td>${bilMerkeHTML(rd.c.name, rd.c.lane)}${rd.isWinner?" 🏆":""}</td><td>${rd.lapsCell}</td><td class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td>${rd.totalCell}</td></tr>`).join("")}</table>`;
+    rader.map((rd,pi)=>`<tr style="${radRammeStil(rd)}"><td>${pi+1}.</td><td>${rd.c.name}${rd.isWinner?" 🏆":""}</td><td>${rd.lapsCell}</td><td class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td>${rd.totalCell}</td></tr>`).join("")}</table>`;
 }
 
 // felles radbygger for resultattabell, protokoll og deling:
 // plassering, runder, beste rundetid og løpstid etter samme regler i alle visninger
-// bilnavn med ramme i sporfargen (v2.21); gamle løp uten spornummer får nøytral ramme
-function bilMerkeHTML(navn, lane){
-  const f = (lane!=null && LANE_COLORS[lane]) ? LANE_COLORS[lane] : "#33415c";
-  return `<span style="display:inline-block; border:2px solid ${f}; border-radius:8px; padding:1px 8px; background:${f}1a;">${navn}</span>`;
+// hele resultatraden får ramme i sporfargen (v2.25); gamle løp uten spornummer får nøytral ramme
+function radRammeStil(rd){
+  const f = (rd.c.lane!=null && LANE_COLORS[rd.c.lane]) ? LANE_COLORS[rd.c.lane] : "#33415c";
+  return (rd.isWinner ? "background:rgba(37,99,235,.25); font-weight:700; " : "background:" + f + "1a; ") + "border:2px solid " + f + ";";
 }
 function byggResultatRader(res){
   const ranked = placementOrder(res, res.cars);
@@ -2756,7 +2771,7 @@ function applyRemoteSetup(d){
   if(!d) return;
   if(d.bane !== undefined) document.getElementById("baneName").value = d.bane;
   if(d.mode === "time" || d.mode === "laps"){ document.getElementById("mode").value = d.mode; updateModeUI(); }
-  if(d.amount !== undefined) document.getElementById("raceAmount").value = d.amount;
+  if(d.amount !== undefined){ document.getElementById("raceAmount").value = d.amount; oppdaterStartModusTxt(); }
   if(d.countdown !== undefined) document.getElementById("countdown").value = d.countdown;
   if(d.minLap !== undefined) document.getElementById("minLap").value = d.minLap;
   if(typeof d.sens === "number" && d.sens >= 5 && d.sens <= 80){
@@ -2950,6 +2965,14 @@ function ryddCtrlPeer(){
   if(ctrlPeer){ try{ ctrlPeer.destroy(); }catch(e){} ctrlPeer = null; }
   ctrlConn = null;
 }
+// statuslinjen på kontrollen: erstatter koblingstekster med faktisk tilkoblet-status (v2.25)
+function ctrlSettTilkoblet(){
+  const el = document.getElementById("ctrlStatus"); if(!el) return;
+  const t = el.textContent || "";
+  if(t.indexOf("Kobler til")===0 || t.indexOf("Fant ikke tidtakingen")===0 || t.indexOf("Ikke tilkoblet")===0 || t.indexOf("Forbindelsen ble brutt")===0 || t.indexOf("Fant ingen tidtaking")===0){
+    el.textContent = "✅ Tilkoblet tidtakingen (kode " + ctrlCode + ")";
+  }
+}
 function kobleCtrlPaaNytt(){
   if(!isControl || !ctrlCode) return;
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Kobler til tidtakeren på nytt...";
@@ -2979,8 +3002,10 @@ function joinControl(code){
   cp.on("open", ()=>{
     const c = cp.connect("bilbane-" + code, { reliable: true });
     ctrlConn = c;
+    c.on("open", ()=>{ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ Tilkoblet tidtakingen (kode " + code + ")"; });
     c.on("data", d => {
       if(ctrlConn === c) ctrlForsok = 0; // forbindelsen lever – nullstill gjenoppkoblingstellingen
+      ctrlSettTilkoblet();
       if(d && d.type==="race") renderControl(d);
       if(d && d.type==="club") renderClubHead(d, "ctrlClubHead");
       if(d && d.type==="ack"){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = (d.ok ? "✅ " : "⚠️ ") + (d.text || ""); }
@@ -3141,6 +3166,9 @@ function renderControl(d){
   }
   const startBtn = document.getElementById("ctrlStart");
   if(startBtn) startBtn.disabled = d.phase==="countdown" || d.phase==="running";
+  // valgt løpstype vises ved Start-knappen også på kontrollen (v2.25)
+  const modusEl = document.getElementById("ctrlStartModusTxt");
+  if(modusEl) modusEl.textContent = d.mode==="time" ? "Valgt løp: Tidsbasert · " + (d.amount || "-") + " min" : (d.mode==="laps" ? "Valgt løp: Rundebasert · " + (d.amount || "-") + " runder" : "");
   const finBtn = document.getElementById("ctrlFinish");
   if(finBtn) finBtn.disabled = d.phase!=="running";
   const trainBtn = document.getElementById("ctrlTrain");
@@ -3320,6 +3348,7 @@ function renderSpectator(d){
 
 setLaneCount(4);
 updateModeUI();
+oppdaterStartModusTxt();
 renderLanes();
 // gjenvinn oppsett fra forrige gang (soner, følsomhet, navn m.m.)
 loadSetup();
