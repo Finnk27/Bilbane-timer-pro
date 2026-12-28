@@ -1101,6 +1101,9 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.9", date:"28.12.2026", items:[
+    "Turneringsmodus på live-skjerm og kontrollenhet: mens et heat pågår er klokke, passeringer, runder og tider nå øverst – turneringstabellene holdes skjult til målgang, og kommer tilbake på toppen med det ferske heatresultatet straks heatet er ferdig (uavhengig av om det er kvalifisering eller finale)"
+  ]},
   { v:"v3.8", date:"28.12.2026", items:[
     "Hvert løp i historikken kan åpnes med knappen «📂 Alle data» – på tidtaker, kontroll og live-skjerm: full resultatoversikt med plass, spor, bil, runder, beste rundetid, løpstid og alle rundetider per bil (beste runde merket med ⭐), og «✖ Lukk» lukker igjen",
     "Kontrollenheten og live-skjermen viser detaljene fra historikken slik den ligger på tidtakeren (de siste 50 løpene) – ingen egen registrering eller oppsett trengs"
@@ -1533,6 +1536,7 @@ const HELP_HTML = `
 <p><b>Underveis:</b> tabellen viser poeng og plasseringer etter hvert heat. En turnering kan gjenopptas etter app-omstart, avsluttes eller kanselleres. Turneringsdata lagres på tidtakerenheten.</p>
 <p><b>Turneringsleder og biler (nytt i 3.1):</b> oppgi turneringsleder i oppsettet – lederen godkjenner bilbytter underveis. Førerne oppføres med lag fra biblioteket, og hver fører velger sin bil, som i vanlig racing. Får en bil tekniske problemer, bytter føreren bil etter at turneringslederen har godkjent byttet; det nye bilvalget gjelder fra neste heat.</p>
 <p><b>Pause før finalene (nytt i 3.2):</b> etter at alle kvalifiseringsheatene er kjørt, blir poengtabellen stående i Turnering-fanen, og finalene startes ikke før du trykker «🏁 Start finalene». Kvalifiseringstabellen står også synlig mens finalene kjøres.</p>
+<p><b>Visning på skjermene underveis (nytt i 3.9):</b> mens et heat pågår, er klokke, passeringer, runder og tider øverst på live-skjermen og kontrollenheten – turneringstabellene er skjult til målgang og kommer tilbake på toppen med det ferske heatresultatet straks heatet er ferdig. Dette gjelder både kvalifisering og finaler.</p>
 <p><b>Finalerekkefølge og løpsformat (nytt i 3.3):</b> finalene kjøres alltid med de sist rangerte først (C – B – A), slik at A-finalen blir det siste som kjøres. Løpsformatet (rundebasert med antall runder, eller tidsbasert med lengde i minutter) velges rett før første kvalifiseringsheat og på nytt i pausen før finalene startes.</p>
 <p><b>Poeng på skjermene (nytt i 3.4):</b> sluttresultatet viser poengene fra finalen, og kolonnene Fører og Lag står rett. Kvalifiseringstabellen, ferdige finaler og sluttresultatet sendes til live-skjermer og kontrollenheter, og poengstillingen vises der også mellom hver finale.</p>
 <p><b>Beste rundetid i finalene (nytt i 3.5):</b> har to førere i samme finale likt poengantall, vinner den med best rundetid i finalen – dette avgjør rangeringen i finaleresultatet og i sluttresultatet. Sluttresultatet har en egen kolonne med hver finalists beste rundetid, og hele tabellen vises på alle skjermer når turneringen er ferdig.</p>
@@ -3738,6 +3742,13 @@ function broadcastHistory(){
   const races = loadHistory().slice(-50); // de 50 siste løpene
   shareConns.forEach(c=>{ try{ if(c.open) c.send({ type:"history", races }); }catch(e){} });
 }
+// v3.9: turneringstabellene vises bare øverst når det ikke pågår et heat –
+// underveis er klokke, passeringer, runder og tider øverst på skjermen/kontrollen
+function oppdaterTurnVisning(elId, fase){
+  const el = document.getElementById(elId); if(!el) return;
+  const underLop = fase==="countdown" || fase==="running";
+  el.style.display = (el.innerHTML && !underLop) ? "block" : "none";
+}
 let lastBroadcast = 0;
 function broadcastState(force){
   if(!shareConns.length) return;
@@ -3763,7 +3774,7 @@ function joinSpectator(code){
     c.on("data", d => {
       if(d && d.type==="race") renderSpectator(d);
       if(d && d.type==="history"){ specHistoryData = d.races; renderSpecHistory(); }
-      if(d && d.type==="turnering"){ const el = document.getElementById("specTurn"); el.innerHTML = d.html || ""; el.style.display = d.html ? "block" : "none"; } // v3.4
+      if(d && d.type==="turnering"){ const el = document.getElementById("specTurn"); el.innerHTML = d.html || ""; oppdaterTurnVisning("specTurn", specLastPhase); } // v3.9: tabellene holdes skjult mens et heat pågår
       if(d && d.type==="club") renderClubHead(d);
     });
     c.on("close", ()=>{ document.getElementById("specInfo").textContent = "Forbindelsen ble brutt. Kobler til på nytt...";
@@ -3846,7 +3857,7 @@ function joinControl(code){
       }
       if(d && d.type==="history"){ ctrlHistoryData = d.races || []; renderCtrlHistory(); }
       if(d && d.type==="setup"){ ctrlSetupData = d.data || null; fyllCtrlSetup(); }
-      if(d && d.type==="turnering"){ const el = document.getElementById("ctrlTurn"); el.innerHTML = d.html || ""; el.style.display = d.html ? "block" : "none"; } // v3.4
+      if(d && d.type==="turnering"){ const el = document.getElementById("ctrlTurn"); el.innerHTML = d.html || ""; oppdaterTurnVisning("ctrlTurn", ctrlLastPhase); } // v3.9: tabellene holdes skjult mens et heat pågår
       if(d && d.type==="backup"){ lastNedBackup(d.data); }
     });
     c.on("close", ()=>{
@@ -4134,6 +4145,7 @@ function renderControl(d){
   }
 
   ctrlLastPhase = d.phase;
+  oppdaterTurnVisning("ctrlTurn", ctrlLastPhase); // v3.9: live-runden øverst mens heatet pågår, tabellene øverst etter mål
   ctrlLastCounts = (d.cars||[]).map(c=>c.count||0);
   const info = document.getElementById("ctrlInfo");
   if(info){
@@ -4262,6 +4274,7 @@ function renderSpectator(d){
     try{ finishSignal(); }catch(e){}
   }
   specLastPhase = d.phase;
+  oppdaterTurnVisning("specTurn", specLastPhase); // v3.9: live-runden øverst mens heatet pågår, tabellene øverst etter mål
   specLastCounts = d.cars.map(c=>c.count);
   document.getElementById("specClock").textContent = d.phase==="running" ? fmtTime(d.elapsedMs)
     : (d.phase==="finished" ? fmtTime(d.elapsedMs) + " 🏁"
