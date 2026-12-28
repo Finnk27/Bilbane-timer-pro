@@ -230,6 +230,13 @@
       <div id="simBar" style="display:none;"></div>
     </div>
   </div>
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">🔀 Sporvalg for neste løp</h2>
+      <button id="btnSporValg" onclick="toggleSporValg()">Åpne</button>
+    </div>
+    <div id="sporValgListe" style="display:none;"></div>
+  </div>
   <div id="countdownOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); align-items:center; justify-content:center; z-index:50; flex-direction:column;">
     <div id="countLights" style="display:flex; gap:18px; margin-bottom:24px; justify-content:center; flex-wrap:wrap; max-width:264px; row-gap:14px;"></div>
     <div style="font-size:8rem; font-weight:800;" id="countNum">3</div>
@@ -359,6 +366,13 @@
     <div class="row" style="margin-top:8px;">
       <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
     </div>
+  </div>
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">🔀 Sporvalg for neste løp</h2>
+      <button id="btnCtrlSporValg" onclick="toggleCtrlSporValg()">Åpne</button>
+    </div>
+    <div id="ctrlSporValgListe" style="display:none;"></div>
   </div>
   <div id="ctrlLanes"></div>
   <div class="card" style="margin-top:12px;">
@@ -1008,6 +1022,7 @@ function renderCarNames(){
       </div>`;
     el.appendChild(wrap);
   }
+  renderSporValg();
 }
 function buildSimBtns(){
   const btns = document.getElementById("simBtns");
@@ -1053,6 +1068,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.26", date:"28.12.2026", items:[
+    "Resultatlistene: rammen i sporfargen omslutter nå hele linjen som egen ramme per oppføring, med litt mellomrom mellom radene – nabojenes rammer overlapper ikke lenger hverandre",
+    "Ny funksjon «🔀 Sporvalg for neste løp» i Løp-fanen på både tidtakeren og kontrollenheten: velg «Bytt med spor» for å flytte en fører/lag/bil til et annet spor – den som står der bytter til det første. Byttet lagres i oppsettet og gjelder fra neste løp",
+    "Sporvalg fra kontrollenheten sendes som kommando til tidtakeren, som bekrefter byttet og synkroniserer oppsettet tilbake – begge enhetene viser alltid samme oppstilling"
+  ]},
   { v:"v2.25", date:"28.12.2026", items:[
     "Statuslinjen på kontrollenheten viser nå faktisk status: «✅ Tilkoblet tidtakingen (kode ...)» så snart forbindelsen er oppe, i stedet for å bli stående på «Kobler til tidtakingen...»",
     "Resultatlisten på tidtakeren: rammen i sporfargen omslutter nå hele resultatraden (plass, bil, runder, beste rundetid og løpstid), ikke bare bilnavnet – vinnerraden beholder blå bakgrunn og utheving",
@@ -1332,6 +1352,7 @@ const HELP_HTML = `
   <li>Passeringer registreres automatisk i sonene. Bilens kort blinker i bilens farge, og hver bil har egen lyd (bjelle, boing, laser, pling).</li>
 </ol>
 <p>Per bil vises: runder, totaltid, siste rundetid, beste rundetid (⭐ eget, 🏆 best av alle) og rundeliste. Knapper: <b>Start</b>, <b>Mål nå</b> (avslutter umiddelbart), <b>Treningsmodus</b>, <b>Avbryt</b> (uten lagring) og <b>⇅ Leder øverst</b> (ledende bil øverst i listen, valget lagres).</p>
+<p><b>🔀 Sporvalg for neste løp (v2.26):</b> kortet under løpsknappene viser hvem som kjører i hvert spor. Velg «Bytt med spor» for en fører, så bytter den plass med føreren i det valgte sporet – fører, lag og bil følger med. Byttet lagres i oppsettet og gjelder fra neste løp. Kortet finnes også på kontrollenheten; byttet der sendes til tidtakeren, som bekrefter og synkroniserer oppsettet tilbake.</p>
 
 <h3>6. Treningsmodus</h3>
 <p>«🏋 Treningsmodus» i Løp-fanen gir fri kjøring uten løp: rundetelling, lyder og beste tid per bil virker som vanlig, men ingenting lagres i historikk eller rekorder.</p>
@@ -2043,16 +2064,21 @@ function renderResultSummary(){
   el.innerHTML = `<h2 style="margin-top:0;">Sluttresultat · Løp #${res.id || "-"}</h2>
     <p><b>🏆 Vinner: ${winner.name}</b> med ${winner.laps.length} runder${winner.totalMs!=null ? " på " + fmtTime(winner.totalMs) : ""}</p>
     <p class="info">Løp #${res.id || "-"} · Dato: ${new Date(res.date).toLocaleString("nb-NO")}${res.bane ? " · Bane: " + res.bane : ""}${res.club ? " · " + res.club : ""}</p>
-    <table><tr><th>Plass</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th></tr>${
-    rader.map((rd,pi)=>`<tr style="${radRammeStil(rd)}"><td>${pi+1}.</td><td>${rd.c.name}${rd.isWinner?" 🏆":""}</td><td>${rd.lapsCell}</td><td class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td>${rd.totalCell}</td></tr>`).join("")}</table>`;
+    <table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th></tr>${
+    rader.map((rd,pi)=>`<tr><td style="${radTdStil(rd,'first')}">${pi+1}.</td><td style="${radTdStil(rd,'mid')}">${rd.c.name}${rd.isWinner?" 🏆":""}</td><td style="${radTdStil(rd,'mid')}">${rd.lapsCell}</td><td style="${radTdStil(rd,'mid')}" class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td style="${radTdStil(rd,'last')}">${rd.totalCell}</td></tr>`).join("")}</table>`;
 }
 
 // felles radbygger for resultattabell, protokoll og deling:
 // plassering, runder, beste rundetid og løpstid etter samme regler i alle visninger
-// hele resultatraden får ramme i sporfargen (v2.25); gamle løp uten spornummer får nøytral ramme
-function radRammeStil(rd){
+// hele resultatraden får ramme i sporfargen (v2.25); gamle løp uten spornummer får nøytral ramme.
+// v2.26: tabellen bruker separate kanter med mellomrom, og rammen settes per celle –
+// da omslutter rammen hele linjen uten å overlappe rammen til nabojene
+function radTdStil(rd, pos){
   const f = (rd.c.lane!=null && LANE_COLORS[rd.c.lane]) ? LANE_COLORS[rd.c.lane] : "#33415c";
-  return (rd.isWinner ? "background:rgba(37,99,235,.25); font-weight:700; " : "background:" + f + "1a; ") + "border:2px solid " + f + ";";
+  const bg = rd.isWinner ? "background:rgba(37,99,235,.25); font-weight:700;" : "background:" + f + "1a;";
+  const venstre = pos==="first" ? " border-left:2px solid " + f + "; border-radius:10px 0 0 10px;" : "";
+  const hoyre = pos==="last" ? " border-right:2px solid " + f + "; border-radius:0 10px 10px 0;" : "";
+  return bg + " border-top:2px solid " + f + "; border-bottom:2px solid " + f + ";" + venstre + hoyre;
 }
 function byggResultatRader(res){
   const ranked = placementOrder(res, res.cars);
@@ -2430,6 +2456,53 @@ function laneVelg(i){
   if(fo || bi) inp.value = fo ? (bi ? fo+" ("+bi+")" : fo) : bi;
   const pill = document.getElementById("laneNavn"+i);
   if(pill){ pill.textContent = inp.value; pill.style.display = inp.value ? "" : "none"; }
+  renderSporValg();
+}
+
+// ---------- Sporvalg: velg hvilket spor fører/lag/bil kjører i neste løp (v2.26) ----------
+function toggleSporValg(){
+  const el = document.getElementById("sporValgListe"); if(!el) return;
+  const skalLukkes = el.style.display !== "none";
+  el.style.display = skalLukkes ? "none" : "";
+  document.getElementById("btnSporValg").textContent = skalLukkes ? "Åpne" : "Lukk";
+  if(!skalLukkes) renderSporValg();
+}
+function renderSporValg(){
+  const el = document.getElementById("sporValgListe"); if(!el) return;
+  const n = state.laneCount;
+  let html = "";
+  for(let i=0;i<n;i++){
+    const inp = document.getElementById("carName"+i);
+    const navn = (inp ? inp.value : "") || "–";
+    const bytter = [];
+    for(let j=0;j<n;j++){ if(j!==i) bytter.push('<option value="' + j + '">Spor ' + (j+1) + '</option>'); }
+    html += '<div class="row" style="margin-top:6px; justify-content:space-between; flex-wrap:wrap;">' +
+      '<label style="margin:0;"><span style="color:' + LANE_COLORS[i] + ';">●</span> Spor ' + (i+1) + ': <b>' + esc(navn) + '</b></label>' +
+      '<select style="min-width:120px;" onchange="if(this.value!==\'\'){ byttSpor(' + i + ', +this.value); this.value=\'\'; }">' +
+      '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select></div>';
+  }
+  el.innerHTML = html + '<div class="info" style="margin-top:6px;">Velg «Bytt med spor» for å flytte føreren til et annet spor – den som står der bytter til dette. Endringen gjelder fra neste løp.</div>';
+}
+// bytt innholdet i to spor: fører, bil og visningsnavn bytter plass (v2.26)
+function byttSpor(a, b){
+  const n = state.laneCount;
+  a = Math.round(+a); b = Math.round(+b);
+  if(a===b || a<0 || b<0 || a>=n || b>=n) return false;
+  const na = document.getElementById("carName"+a), nb = document.getElementById("carName"+b);
+  const va = na ? na.value : "", vb = nb ? nb.value : "";
+  if(na && nb){ na.value = vb; nb.value = va; }
+  const fa = document.getElementById("laneForer"+a), fb = document.getElementById("laneForer"+b);
+  if(fa && fb){ const t = fa.value; fa.value = fb.value; fb.value = t; }
+  const ba = document.getElementById("laneBil"+a), bb = document.getElementById("laneBil"+b);
+  if(ba && bb){ const t = ba.value; ba.value = bb.value; bb.value = t; }
+  [[a, vb], [b, va]].forEach(par=>{
+    const pill = document.getElementById("laneNavn"+par[0]);
+    if(pill){ pill.textContent = par[1]; pill.style.display = par[1] ? "" : "none"; }
+  });
+  saveSetup();
+  renderSporValg();
+  msg("🔀 Spor "+(a+1)+" og spor "+(b+1)+" er byttet – gjelder fra neste løp.", "ok");
+  return true;
 }
 
 // ---------- Banerekorder: beste rundetid per bane og per spor ----------
@@ -2811,6 +2884,15 @@ function handleRemoteCmd(conn, d){  if(!d || d.type !== "cmd") return;
       if(r && r.mode === "train"){ resetTraining(); ack(true, "Treningen er nullstilt."); }
       else ack(false, "Nullstill gjelder bare treningsmodus.");
       return;
+    case "bytt": // sporvalg fra kontrollen: bytt hvilke spor førerne kjører i neste løp (v2.26)
+      {
+        const byttA = Math.round(+d.a), byttB = Math.round(+d.b);
+        if(byttSpor(byttA, byttB)){
+          ack(true, "Spor " + (byttA+1) + " og " + (byttB+1) + " er byttet – gjelder fra neste løp.");
+          broadcastSetup();
+        } else { ack(false, "Ugyldig sporvalg."); }
+      }
+      return;
     case "setup": // oppsettssynkronisering fra kontrollen (v2.12)
       if(aktiv){ ack(false, "Et løp pågår – send oppsettet etter løpet."); return; }
       applyRemoteSetup(d.data);
@@ -3105,6 +3187,7 @@ function slettCtrlRekorder(){
 // oppsettssynkronisering kontroll → tidtaker (v2.12)
 function fyllCtrlSetup(){
   if(!ctrlSetupData) return;
+  renderCtrlSporValg();
   const fokuset = document.activeElement && document.activeElement.id;
   const sett = (id, val)=>{ const el = document.getElementById(id); if(el && el.id !== fokuset) el.value = val; };
   sett("ctrlBane", ctrlSetupData.bane || "");
@@ -3119,6 +3202,34 @@ function fyllCtrlSetup(){
     navnEl.innerHTML = ctrlSetupData.names.map((n,i)=>
       `<div class="row" style="margin-top:6px;"><label style="margin:0;">Spor ${i+1}:</label><input type="text" id="ctrlName${i}" value="${esc(n)}" style="flex:1;" /></div>`).join("");
   }
+}
+// sporvalg på kontrollen: vis hvem som kjører i hvert spor, og send bytte til tidtakeren (v2.26)
+function toggleCtrlSporValg(){
+  const el = document.getElementById("ctrlSporValgListe"); if(!el) return;
+  const skalLukkes = el.style.display !== "none";
+  el.style.display = skalLukkes ? "none" : "";
+  document.getElementById("btnCtrlSporValg").textContent = skalLukkes ? "Åpne" : "Lukk";
+  if(!skalLukkes) renderCtrlSporValg();
+}
+function renderCtrlSporValg(){
+  const el = document.getElementById("ctrlSporValgListe"); if(!el) return;
+  const names = (ctrlSetupData && Array.isArray(ctrlSetupData.names)) ? ctrlSetupData.names : [];
+  if(!names.length){ el.innerHTML = '<div class="info" style="margin-top:6px;">Venter på oppsettet fra tidtakeren…</div>'; return; }
+  let html = "";
+  names.forEach((n, i)=>{
+    const bytter = [];
+    names.forEach((_, j)=>{ if(j!==i) bytter.push('<option value="' + j + '">Spor ' + (j+1) + '</option>'); });
+    html += '<div class="row" style="margin-top:6px; justify-content:space-between; flex-wrap:wrap;">' +
+      '<label style="margin:0;"><span style="color:' + LANE_COLORS[i%LANE_COLORS.length] + ';">●</span> Spor ' + (i+1) + ': <b>' + esc(n || "–") + '</b></label>' +
+      '<select style="min-width:120px;" onchange="if(this.value!==\'\'){ sendCtrlBytt(' + i + ', +this.value); this.value=\'\'; }">' +
+      '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select></div>';
+  });
+  el.innerHTML = html + '<div class="info" style="margin-top:6px;">Byttet sendes til tidtakeren og gjelder fra neste løp.</div>';
+}
+function sendCtrlBytt(a, b){
+  if(!ctrlConn || !ctrlConn.open){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ikke tilkoblet tidtakingen."; return; }
+  const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Bytter spor " + (a+1) + " og " + (b+1) + "...";
+  try{ ctrlConn.send({ type:"cmd", cmd:"bytt", a, b }); }catch(e){}
 }
 function sendCtrlSetup(){
   if(!ctrlConn || !ctrlConn.open){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ikke tilkoblet tidtakingen."; return; }
