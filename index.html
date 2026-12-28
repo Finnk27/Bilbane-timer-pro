@@ -342,6 +342,7 @@
     <div id="specInfo" class="info">Venter på data fra tidtakingen...</div>
   </div>
   <div id="specLanes"></div>
+  <div id="specTurn" style="display:none; margin-top:12px;"></div>
   <button class="primary" style="margin-top:14px;" onclick="toggleSpecHistory()">📜 Historikk</button>
   <button style="margin-top:14px;" onclick="openHelp()">📖 Bruksanvisning</button>
   <div id="specHistory" style="display:none; margin-top:10px;"></div>
@@ -371,6 +372,7 @@
   <div class="card" id="ctrlResultatCard" style="display:none; margin-top:12px;">
     <div id="ctrlResultat"></div>
   </div>
+  <div id="ctrlTurn" style="display:none; margin-top:12px;"></div>
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center;">
       <h2 style="margin:0;">🔀 Sporvalg for neste løp</h2>
@@ -1099,6 +1101,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.4", date:"28.12.2026", items:[
+    "Feilretting: i sluttresultatet sto Fører og Lag byttet om – kolonnene står nå rett",
+    "Sluttresultatet viser poengene fra finalen for hver finalist",
+    "Kvalifiseringstabell, ferdige finaler og sluttresultat sendes til live-skjermer og kontrollenheter, slik at poengstillingen vises på alle skjermer – også mellom hver finale"
+  ]},
   { v:"v3.3", date:"28.12.2026", items:[
     "Finalene avvikles alltid med de sist rangerte først (C – B – A) – A-finalen kjøres sist",
     "Løpsformatet (runder/antall eller tid/lengde) velges rett før det første kvalifiseringsheatet, og på nytt i pausen før finalene startes"
@@ -1507,6 +1514,7 @@ const HELP_HTML = `
 <p><b>Turneringsleder og biler (nytt i 3.1):</b> oppgi turneringsleder i oppsettet – lederen godkjenner bilbytter underveis. Førerne oppføres med lag fra biblioteket, og hver fører velger sin bil, som i vanlig racing. Får en bil tekniske problemer, bytter føreren bil etter at turneringslederen har godkjent byttet; det nye bilvalget gjelder fra neste heat.</p>
 <p><b>Pause før finalene (nytt i 3.2):</b> etter at alle kvalifiseringsheatene er kjørt, blir poengtabellen stående i Turnering-fanen, og finalene startes ikke før du trykker «🏁 Start finalene». Kvalifiseringstabellen står også synlig mens finalene kjøres.</p>
 <p><b>Finalerekkefølge og løpsformat (nytt i 3.3):</b> finalene kjøres alltid med de sist rangerte først (C – B – A), slik at A-finalen blir det siste som kjøres. Løpsformatet (rundebasert med antall runder, eller tidsbasert med lengde i minutter) velges rett før første kvalifiseringsheat og på nytt i pausen før finalene startes.</p>
+<p><b>Poeng på skjermene (nytt i 3.4):</b> sluttresultatet viser poengene fra finalen, og kolonnene Fører og Lag står rett. Kvalifiseringstabellen, ferdige finaler og sluttresultatet sendes til live-skjermer og kontrollenheter, og poengstillingen vises der også mellom hver finale.</p>
 
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
@@ -2939,7 +2947,7 @@ let T = null;              // aktiv turnering
 let turnSetup = null;      // midlertidige valg i oppsettsfasen
 
 function lastTurn(){ return loadJSON(TURN_KEY, null); }
-function lagreTurn(){ if(T) saveJSON(TURN_KEY, T); }
+function lagreTurn(){ if(T) saveJSON(TURN_KEY, T); broadcastTurnering(); } // v3.4: poengstillingen sendes til alle skjermer ved hver endring
 function gjenopptaTurnering(){ T = lastTurn(); state.tournamentAktiv = !!(T && T.fase!=="ferdig"); renderTurnering(); }
 function nyTurnering(){ T = null; state.tournamentAktiv = false; turnSetup = null; renderTurnering(); }
 function avsluttTurnering(){
@@ -3178,8 +3186,9 @@ function lagTurnFinaler(){
 function byggTurnSlutt(){
   T.slutt = [];
   T.finaler.slice().reverse().forEach(f=>{ // v3.3: A-finalen teller øverst i sluttresultatet
-    (f.plasseringer || f.forere.slice()).forEach(n=>T.slutt.push({ navn:n, kilde:f.navn })); });
-  if(T.restForer) T.slutt.push({ navn:T.restForer, kilde:"sisteplass uten finale" });
+    const finRank = rankAggregert(f.heatPlassinger || []); // v3.4: poengene fra finalen følger med i sluttresultatet
+    (f.plasseringer || f.forere.slice()).forEach(n=>T.slutt.push({ navn:n, kilde:f.navn, poeng:(finRank.find(x=>x.forer===n)||{}).poeng })); });
+  if(T.restForer) T.slutt.push({ navn:T.restForer, kilde:"sisteplass uten finale", poeng:null });
   T.fase = "ferdig";
   state.tournamentAktiv = false;
   msg("Turneringen er ferdig – sluttresultatet ligger i Turnering-fanen.", "ok");
@@ -3332,19 +3341,45 @@ function renderTurnering(){
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger)); // v3.2: poengtabellen blir stående
   }
   if(T.fase==="ferdig"){
-    html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">🏆 Sluttresultat</h2>' +
-      '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th><th>Lag</th></tr>' +
-      (T.slutt||[]).map((x,i)=>'<tr><td style="background:'+(i===0?'rgba(37,99,235,.25); font-weight:700;':'#33415c1a;')+' border:2px solid #33415c; border-radius:10px 0 0 10px;">'+(i+1)+'.</td>' +
-        '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(turnLagFor(x.navn))+'</td>' +
-        '<td style="background:'+(i===0?'rgba(37,99,235,.25);':'#33415c1a;')+' border:2px solid #33415c; border-radius:0 10px 10px 0;">'+esc(x.navn)+(i===0?' 🏆':'')+' <span class="info">('+esc(x.kilde||'')+')</span></td></tr>').join("") +
-      '</table>' +
-      ((T.byttelogg||[]).length ? '<p class="info" style="margin-top:8px;"><b>Godkjente bilbytter:</b> ' + T.byttelogg.map(b=>esc(b.forer)+' → «'+esc(b.til)+'» ('+esc(b.sted)+')').join(" · ") + '</p>' : "") +
-      '<div class="row" style="margin-top:10px;"><button class="primary" onclick="nyTurnering()">🏆 Ny turnering</button></div></div>';
+    html += turnSluttHTML(); // v3.4: sluttresultat med riktig kolonnerekkefølge og poeng
+    html += '<div class="card" style="margin-top:12px;"><div class="row" style="margin-top:10px;"><button class="primary" onclick="nyTurnering()">🏆 Ny turnering</button></div></div>';
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
   }
   el.innerHTML = html;
 }
 
+// sluttresultatet med poeng – brukes i Turnering-fanen og på skjermene (v3.4)
+function turnSluttHTML(){
+  if(!T || !T.slutt) return "";
+  return '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">🏆 Sluttresultat</h2>' +
+    '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th><th>Lag</th><th>Poeng</th></tr>' +
+    (T.slutt||[]).map((x,i)=>'<tr><td style="background:'+(i===0?'rgba(37,99,235,.25); font-weight:700;':'#33415c1a;')+' border:2px solid #33415c; border-radius:10px 0 0 10px;">'+(i+1)+'.</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(x.navn)+(i===0?' 🏆':'')+' <span class="info">('+esc(x.kilde||'')+')</span></td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(turnLagFor(x.navn))+'</td>' +
+      '<td style="background:'+(i===0?'rgba(37,99,235,.25);':'#33415c1a;')+' border:2px solid #33415c; border-radius:0 10px 10px 0;"><b>'+(x.poeng!=null?x.poeng:"-")+'</b></td></tr>').join("") +
+    '</table>' +
+    ((T.byttelogg||[]).length ? '<p class="info" style="margin-top:8px;"><b>Godkjente bilbytter:</b> ' + T.byttelogg.map(b=>esc(b.forer)+' → «'+esc(b.til)+'» ('+esc(b.sted)+')').join(" · ") + '</p>' : "") +
+    '</div>';
+}
+// turneringsstillinger til live-skjerm og kontroll: vises også mellom finalene (v3.4)
+function turnStillingHTML(){
+  if(!T) return "";
+  let h = "";
+  if(T.heatPlassinger && T.heatPlassinger.length) h += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
+  if(T.fase==="finaler" || T.fase==="ferdig"){
+    (T.finaler||[]).forEach(f=>{ if(f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankAggregert(f.heatPlassinger)); });
+  }
+  if(T.fase==="ferdig") h += turnSluttHTML();
+  if(!h) return "";
+  const tittel = "🏆 " + (T.bane || "Turnering") + " · " +
+    (T.fase==="kval" ? "kvalifisering" : T.fase==="kvalferdig" ? "kvalifisering ferdig" : T.fase==="finaler" ? "finaler" : "ferdig");
+  return '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">' + esc(tittel) + '</h2></div>' + h;
+}
+function broadcastTurnering(){
+  if(!shareConns.length) return;
+  const p = { type:"turnering", html: turnStillingHTML() || "" };
+  shareConns.forEach(c=>{ try{ if(c.open) c.send(p); }catch(e){} });
+}
 // ---------- Live deling til en annen enhet (WebRTC via PeerJS) ----------
 
 let sharePeer = null;
@@ -3382,7 +3417,7 @@ function startShare(){
   sharePeer.on("disconnected", ()=>{ try{ sharePeer.reconnect(); }catch(e){} });
   sharePeer.on("connection", c=>{
     shareConns.push(c);
-    c.on("open", ()=>{ c._lastSeen = Date.now(); shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); broadcastSetup(); });
+    c.on("open", ()=>{ c._lastSeen = Date.now(); shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); broadcastSetup(); broadcastTurnering(); });
     c.on("data", d => {
       c._lastSeen = Date.now(); // v2.28: hjerteslag – forbindelsen lever
       if(d && d.type==="ping"){ try{ c.send({ type:"pong" }); }catch(e){} return; } // v2.29: svar alltid på hjerteslag – c.open kan være upålitelig på vertssiden
@@ -3619,6 +3654,7 @@ function joinSpectator(code){
     c.on("data", d => {
       if(d && d.type==="race") renderSpectator(d);
       if(d && d.type==="history"){ specHistoryData = d.races; renderSpecHistory(); }
+      if(d && d.type==="turnering"){ const el = document.getElementById("specTurn"); el.innerHTML = d.html || ""; el.style.display = d.html ? "block" : "none"; } // v3.4
       if(d && d.type==="club") renderClubHead(d);
     });
     c.on("close", ()=>{ document.getElementById("specInfo").textContent = "Forbindelsen ble brutt. Kobler til på nytt...";
@@ -3701,6 +3737,7 @@ function joinControl(code){
       }
       if(d && d.type==="history"){ ctrlHistoryData = d.races || []; renderCtrlHistory(); }
       if(d && d.type==="setup"){ ctrlSetupData = d.data || null; fyllCtrlSetup(); }
+      if(d && d.type==="turnering"){ const el = document.getElementById("ctrlTurn"); el.innerHTML = d.html || ""; el.style.display = d.html ? "block" : "none"; } // v3.4
       if(d && d.type==="backup"){ lastNedBackup(d.data); }
     });
     c.on("close", ()=>{
