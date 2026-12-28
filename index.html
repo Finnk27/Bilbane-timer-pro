@@ -482,8 +482,10 @@ function fmtLap(ms){
   const m=Math.floor(t/60000), s=Math.floor(t%60000/1000), h=Math.floor(t%1000/10);
   return `${m}:${pad(s)}.${pad(h)}`;
 }
+let sisteMsg = ""; // v2.30: siste melding på tidtakeren – brukes som forklaring til kontrollenheten
 function msg(text, cls="msg"){
   const el = document.getElementById("globalMsg");
+  sisteMsg = text; // v2.30: husk meldingen, så kontrollenheten får den som forklaring
   el.innerHTML = `<div class="${cls}">${text}</div>`;
   setTimeout(()=>{ el.innerHTML=""; }, 5000);
 }
@@ -1090,6 +1092,13 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.30", date:"28.12.2026", items:[
+    "Hurtigvalg av fører og bil fra biblioteket er nå tilgjengelig også på kontrollenheten, spor for spor – med samme duplikatkontroll som på tidtakeren",
+    "Endringer i oppsettet på tidtakeren (fører, bil, modus m.m.) sendes til kontrollenheten med én gang og hvert 10. sekund – ikke lenger lang ventetid",
+    "Valgt løpsmodus (tidsbasert/rundebasert med lengde) står ved Start-knappen på kontrollenheten, også før første løp",
+    "Et løp kan ikke starte før alle spor har både fører og bil – kontrollenheten får forklaringen i statusen",
+    "Statusen på kontrollenheten viser «Løpet er ferdig» når løpet er avsluttet, i stedet for å bli stående på «Løpet er startet»"
+  ]},
   { v:"v2.29", date:"28.12.2026", items:[
     "Tilkoblingskodene bruker bare bokstaver (A–Z, uten I og O) – ingen tall å forveksle",
     "Gjenoppkoblingen er strammet opp: en fungerende forbindelse rives ikke lenger ned av signalfeil eller vakter, og et pågående tilkoblingsforsøk får fred i 15 sekunder – å endre modus og oppsett fra kontrollenheten virker nå som det skal",
@@ -1143,7 +1152,7 @@ const CHANGELOG = [
     "«⬇ Sikkerhetskopi til denne enheten»: kopien hentes fra tidtakeren og lastes ned på kontrollenheten. Gjenoppretting gjøres fortsatt på tidtakeren (der dataene hører hjemme)"
   ]},
   { v:"v2.12", date:"26.12.2026", items:[
-    "Oppsettssynkronisering: kontrollenheten kan endre bane, modus, lengde, nedtelling, minimumstid mellom runder, følsomhet og bilnavn per spor, og sende til tidtakeren med én knapp («💾 Send oppsett»). Oppsettet på tidtakeren vises automatisk på kontrollen ved tilkobling og ved endringer",
+    "Oppsettssynkronisering: kontrollenheten kan endre bane, modus, lengde, nedtelling, minimumstid mellom runder, følsomhet og bilnavn per spor, og sende til tidtakeren med én knapp («💾 Send oppsett»). Oppsettet på tidtakeren vises automatisk på kontrollen ved tilkobling og ved endringer – fra v2.30 med hurtigvalg av fører og bil fra biblioteket (spor for spor, med duplikatkontroll), og endringer på tidtakeren sendes med én gang og hvert 10. sekund",
     "Sonene tegnes fortsatt på tidtakeren (de følger kamerabildet); oppsendt oppsett avvises mens et løp pågår"
   ]},
   { v:"v2.11", date:"26.12.2026", items:[
@@ -1374,7 +1383,7 @@ const HELP_HTML = `
 
 <h3>4. Før løpet</h3>
 <ul>
-  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet.</li>
+  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 må alle spor også ha både fører og bil før et løp kan starte.</li>
   <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> «Velg bane / legg inn ny bane». Velges en lagret bane, vises en hake «✓ navn» som bekrefter at dette er gjeldende bane. Nye baner skrives inn i tekstfeltet. Banefoto kan legges til (trykk på fotoet for fullskjerm, bytte eller slette). Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
@@ -1639,6 +1648,11 @@ function startRace(remote){
   const zonesOk = state.sim || state.zones.every(z=>z && z.w>0.01 && z.h>0.01);
   if(!zonesOk){ msg("Tegn sone for hver bil i Oppsett-fanen først.", "err"); showTab("setup"); return false; }
   // v2.28: samme fører eller bil kan ikke starte i flere spor
+  // v2.30: alle spor må ha både fører og bil før et løp kan starte
+  for(let i=0;i<state.laneCount;i++){
+    const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
+    if(!dl.forer || !dl.bil){ msg("Spor "+(i+1)+" mangler "+(dl.forer?"bil":(dl.bil?"fører":"fører og bil"))+" – alle spor må ha både fører og bil før løpet kan starte.", "err"); showTab("setup"); return false; }
+  }
   const dup = finnDuplikater();
   if(dup){ msg(dup, "err"); showTab("setup"); return false; }
   // spør om banenavnet skal endres (default er banen fra forrige løp); hopp over ved fjernstart
@@ -2534,6 +2548,7 @@ function laneVelg(i){
   if(fo || bi) inp.value = fo ? (bi ? fo+" ("+bi+")" : fo) : bi;
   const pill = document.getElementById("laneNavn"+i);
   if(pill){ pill.textContent = inp.value; pill.style.display = inp.value ? "" : "none"; }
+  saveSetup(); // v2.30: valget lagres og sendes til kontrollenheten med én gang
   renderSporValg();
 }
 
@@ -2930,6 +2945,7 @@ function setupPayload(){
     countdown: Math.max(1, Math.floor(+document.getElementById("countdown").value || 6)),
     minLap: +document.getElementById("minLap").value || 2,
     sens: state.sens,
+    bibliotek: loadBib(), // v2.30: hurtigvalgene (førere og biler) følger med til kontrollenheten
     names
   };
 }
@@ -2938,6 +2954,8 @@ function broadcastSetup(){
   const p = { type:"setup", data: setupPayload() };
   shareConns.forEach(c=>{ try{ if(c.open) c.send(p); }catch(e){} });
 }
+// v2.30: send oppsettet på nytt hvert 10. sekund, så endringer på tidtakeren alltid når kontrollen raskt
+setInterval(()=>{ if(shareConns.length) broadcastSetup(); }, 10000);
 // oppsett mottatt fra kontrollen: legges inn og lagres på tidtakeren (v2.12)
 function applyRemoteSetup(d){
   if(!d) return;
@@ -2965,7 +2983,7 @@ function handleRemoteCmd(conn, d){  if(!d || d.type !== "cmd") return;
     case "start":
       if(aktiv){ ack(false, "Et løp pågår allerede på tidtakeren."); return; }
       if(startRace(true)) ack(true, "Løpet er startet: " + raceInfoText());
-      else ack(false, "Tidtakeren er ikke klar (kamera/soner). Sjekk tidtakeren.");
+      else ack(false, "Løpet startet ikke: " + (sisteMsg || "tidtakeren er ikke klar (kamera/soner)."));
       return;
     case "maal":
       if(!aktiv){ ack(false, "Ingen løp å avslutte."); return; }
@@ -3321,6 +3339,11 @@ function slettCtrlRekorder(){
 function fyllCtrlSetup(){
   if(!ctrlSetupData) return;
   renderCtrlSporValg();
+  // v2.30: vis valgt løpsmodus ved Start-knappen også før første løp
+  const mEl = document.getElementById("ctrlStartModusTxt");
+  if(mEl && ctrlSetupData.mode){
+    mEl.textContent = ctrlSetupData.mode==="time" ? "Valgt løp: Tidsbasert · " + (ctrlSetupData.amount || "-") + " min" : "Valgt løp: Rundebasert · " + (ctrlSetupData.amount || "-") + " runder";
+  }
   const fokuset = document.activeElement && document.activeElement.id;
   const sett = (id, val)=>{ const el = document.getElementById(id); if(el && el.id !== fokuset) el.value = val; };
   sett("ctrlBane", ctrlSetupData.bane || "");
@@ -3330,11 +3353,47 @@ function fyllCtrlSetup(){
   sett("ctrlMinLap", ctrlSetupData.minLap != null ? ctrlSetupData.minLap : 2);
   sett("ctrlSens", ctrlSetupData.sens != null ? ctrlSetupData.sens : 30);
   const navnEl = document.getElementById("ctrlNames");
+  const bib = (ctrlSetupData.bibliotek && typeof ctrlSetupData.bibliotek === "object") ? ctrlSetupData.bibliotek : { forere: [], biler: [] };
   if(navnEl && !(Array.isArray(ctrlSetupData.names) && ctrlSetupData.names.length)) navnEl.innerHTML = "";
   if(navnEl && Array.isArray(ctrlSetupData.names) && ctrlSetupData.names.length){
-    navnEl.innerHTML = ctrlSetupData.names.map((n,i)=>
-      `<div class="row" style="margin-top:6px;"><label style="margin:0;">Spor ${i+1}:</label><input type="text" id="ctrlName${i}" value="${esc(n)}" style="flex:1;" /></div>`).join("");
+    // v2.30: hurtigvalg av fører og bil fra biblioteket, som på tidtakeren –
+    // og hopp over nytegning hvis innholdet er uendret, så skriving i feltene ikke forstyrres
+    const sig = JSON.stringify(ctrlSetupData.names) + "|" + (bib.forere||[]).map(f=>f.navn+"|"+(f.lag||"")).join(",") + "|" + (bib.biler||[]).join(",");
+    if(navnEl._sig !== sig){
+      navnEl._sig = sig;
+      const fOpts = `<option value="">Fører…</option>` + (bib.forere||[]).map(f=>`<option value="${esc(f.navn)}">${esc(f.navn)}${f.lag?" ("+esc(f.lag)+")":""}</option>`).join("");
+      const bOpts = `<option value="">Bil…</option>` + (bib.biler||[]).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+      navnEl.innerHTML = ctrlSetupData.names.map((n,i)=>
+        `<div class="row" style="margin-top:6px; flex-wrap:wrap;"><label style="margin:0;">Spor ${i+1}:</label>` +
+        `<select id="ctrlForer${i}" style="min-width:100px;" onchange="ctrlVelgLane(${i})">${fOpts}</select>` +
+        `<select id="ctrlBil${i}" style="min-width:100px;" onchange="ctrlVelgLane(${i})">${bOpts}</select>` +
+        `<input type="text" id="ctrlName${i}" value="${esc(n)}" style="flex:1; min-width:120px;" /></div>`).join("");
+    }
   }
+}
+// v2.30: hurtigvalg av fører og bil på kontrollenheten – setter navnet slik som på tidtakeren
+function ctrlVelgLane(i){
+  const foEl = document.getElementById("ctrlForer"+i), biEl = document.getElementById("ctrlBil"+i);
+  const inp = document.getElementById("ctrlName"+i);
+  if(!inp) return;
+  const fo = foEl ? foEl.value : "", bi = biEl ? biEl.value : "";
+  const antall = (ctrlSetupData && Array.isArray(ctrlSetupData.names)) ? ctrlSetupData.names.length : state.laneCount;
+  // v2.30: samme fører eller bil kan ikke velges i flere spor – som på tidtakeren
+  for(let j=0;j<antall;j++){
+    if(j===i) continue;
+    const fj = document.getElementById("ctrlForer"+j), bj = document.getElementById("ctrlBil"+j);
+    if(fo && fj && fj.value===fo){
+      foEl.value = "";
+      const st = document.getElementById("ctrlStatus"); if(st) st.textContent = "⚠️ " + fo + " er allerede valgt i spor " + (j+1) + ".";
+      return;
+    }
+    if(bi && bj && bj.value===bi){
+      biEl.value = "";
+      const st = document.getElementById("ctrlStatus"); if(st) st.textContent = "⚠️ " + bi + " er allerede valgt i spor " + (j+1) + ".";
+      return;
+    }
+  }
+  if(fo || bi) inp.value = fo ? (bi ? fo+" ("+bi+")" : fo) : bi;
 }
 // sporvalg på kontrollen: vis hvem som kjører i hvert spor, og send bytte til tidtakeren (v2.26)
 function toggleCtrlSporValg(){
@@ -3398,7 +3457,7 @@ function renderControl(d){
   if(d.phase==="running" && ctrlLastCounts){
     (d.cars||[]).forEach((c,i)=>{ if((c.count||0) > (ctrlLastCounts[i]||0)){ ctrlFlashes[i] = Date.now(); try{ lapSound(i); }catch(e){} } });
   }
-  if(d.phase==="finished" && ctrlLastPhase!=="finished"){ try{ finishSignal(); }catch(e){} }
+  if(d.phase==="finished" && ctrlLastPhase!=="finished"){ try{ finishSignal(); }catch(e){} const st = document.getElementById("ctrlStatus"); if(st) st.textContent = "Løpet er ferdig 🏁"; } // v2.30: erstatter «Løpet er startet»-statusen når løpet er avsluttet
   ctrlLastPhase = d.phase;
   ctrlLastCounts = (d.cars||[]).map(c=>c.count||0);
   const info = document.getElementById("ctrlInfo");
@@ -3412,7 +3471,7 @@ function renderControl(d){
   if(startBtn) startBtn.disabled = d.phase==="countdown" || d.phase==="running";
   // valgt løpstype vises ved Start-knappen også på kontrollen (v2.25)
   const modusEl = document.getElementById("ctrlStartModusTxt");
-  if(modusEl) modusEl.textContent = d.mode==="time" ? "Valgt løp: Tidsbasert · " + (d.amount || "-") + " min" : (d.mode==="laps" ? "Valgt løp: Rundebasert · " + (d.amount || "-") + " runder" : "");
+  if(modusEl && d.mode) modusEl.textContent = d.mode==="time" ? "Valgt løp: Tidsbasert · " + (d.amount || "-") + " min" : "Valgt løp: Rundebasert · " + (d.amount || "-") + " runder"; // v2.30: behold teksten fra oppsettet når ingen løp pågår
   const finBtn = document.getElementById("ctrlFinish");
   if(finBtn) finBtn.disabled = d.phase!=="running";
   const trainBtn = document.getElementById("ctrlTrain");
