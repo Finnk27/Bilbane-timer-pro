@@ -295,7 +295,7 @@
       <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importAllData(this)" />
     </div>
-    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, fører- og billiste, rekorder og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
+    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
     <div id="historyList" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -337,12 +337,12 @@
 <div id="viewSpectator" style="display:none;">
   <div id="specClubHead" style="display:none; align-items:center; gap:12px; margin-bottom:8px; padding:8px 0;"></div>
   <h1>🏁 Bilbane live <span id="specCodePill" class="pill"></span></h1>
+  <div id="specTurn" style="display:none; margin-bottom:12px;"></div>
   <div class="card">
     <div class="big" id="specClock">00:00.0</div>
     <div id="specInfo" class="info">Venter på data fra tidtakingen...</div>
   </div>
   <div id="specLanes"></div>
-  <div id="specTurn" style="display:none; margin-top:12px;"></div>
   <button class="primary" style="margin-top:14px;" onclick="toggleSpecHistory()">📜 Historikk</button>
   <button style="margin-top:14px;" onclick="openHelp()">📖 Bruksanvisning</button>
   <div id="specHistory" style="display:none; margin-top:10px;"></div>
@@ -351,6 +351,7 @@
 <div id="viewControl" style="display:none;">
   <div id="ctrlClubHead" style="display:none; align-items:center; gap:12px; margin-bottom:8px; padding:8px 0;"></div>
   <h1>🎮 Bilbane-kontroll <span id="ctrlCodePill" class="pill"></span></h1>
+  <div id="ctrlTurn" style="display:none; margin-bottom:12px;"></div>
   <div class="card">
     <div class="big" id="ctrlClock">00:00.0</div>
     <div id="ctrlInfo" class="info">Venter på tidtakingen...</div>
@@ -372,7 +373,6 @@
   <div class="card" id="ctrlResultatCard" style="display:none; margin-top:12px;">
     <div id="ctrlResultat"></div>
   </div>
-  <div id="ctrlTurn" style="display:none; margin-top:12px;"></div>
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center;">
       <h2 style="margin:0;">🔀 Sporvalg for neste løp</h2>
@@ -1101,8 +1101,18 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.6", date:"28.12.2026", items:[
+    "Finaleresultat vises per heat: tabellene mellom finalene har overskrift med finalenavn og heatnummer (f.eks. «A-finale heat 2») og viser hvilket spor hver fører kjørte – også etter siste heat i hver finale",
+    "Turneringstabellene ligger nå øverst på live-skjermen og kontrollenheten, og tidtakeren bytter automatisk til Turnering-fanen etter hvert heat, slik at sluttresultatet er synlig med en gang",
+    "Sikkerhetskopien (også den som hentes ned til kontrollenheten) inneholder turneringsresultatene, og gjenoppretting fletter dem inn eller erstatter dem",
+    "CSV-eksporten har en ny «Turnering»-kolonne som viser hvilket kvalifiserings- eller finaleheat hvert løp inngikk i"
+  ]},
+  { v:"v3.5", date:"28.12.2026", items:[
+    "Sluttresultatet viser også hver finalists beste rundetid i turneringen",
+    "Likt poengantall i en finale avgjøres nå av beste rundetid – rangeringen i finaleresultatet og sluttresultatet følger den nye regelen",
+    "Sluttresultatet med beste rundetider sendes til alle live-skjermer og kontrollenheter når turneringen er ferdig"
+  ]},
   { v:"v3.4", date:"28.12.2026", items:[
-    "Feilretting: i sluttresultatet sto Fører og Lag byttet om – kolonnene står nå rett",
     "Sluttresultatet viser poengene fra finalen for hver finalist",
     "Kvalifiseringstabell, ferdige finaler og sluttresultat sendes til live-skjermer og kontrollenheter, slik at poengstillingen vises på alle skjermer – også mellom hver finale"
   ]},
@@ -1458,12 +1468,12 @@ const HELP_HTML = `
 <p>Rekorder (beste rundetid per bane og per spor) oppdateres automatisk etter ekte løp, ikke i simulatoren og ikke i treningsmodus.</p>
 
 <h3>8. Historikk og CSV</h3>
-<p>Fanen <b>Historikk</b> viser alle løp nyeste først, med vinnertid ved rundebaserte løp; hver bil oppgis med spornummer. «Eksporter samlet CSV» gir én fil med alle løpene (kolonner: løps-ID, dato, bane, klubb, modus, bil, spor, runder, totaltid, beste runde m.m.) klar for Excel/Numbers. «Slett all historikk» fjerner alle løpene etter bekreftelse, og spør deretter om banerekordene også skal slettes.</p>
+<p>Fanen <b>Historikk</b> viser alle løp nyeste først, med vinnertid ved rundebaserte løp; hver bil oppgis med spornummer. «Eksporter samlet CSV» gir én fil med alle løpene (kolonner: løps-ID, dato, bane, klubb, modus, bil, spor, runder, totaltid, beste runde m.m., og en «Turnering»-kolonne viser hvilket kvalifiserings- eller finaleheat hvert løp inngikk i) klar for Excel/Numbers. «Slett all historikk» fjerner alle løpene etter bekreftelse, og spør deretter om banerekordene også skal slettes.</p>
 
 <h3>9. Sikkerhetskopi, fletting og klubbbruk</h3>
 <p>All data (løp, baner med foto, førere/biler, rekorder og oppsett) ligger på telefonen som kjører løpene. I fanen <b>Historikk</b>:</p>
 <ul>
-  <li><b>⬇ Sikkerhetskopi (alle data):</b> laster ned alt som én fil. Ta kopi med jevne mellomrom og før telefonbytte.</li>
+  <li><b>⬇ Sikkerhetskopi (alle data):</b> laster ned alt som én fil – også turneringsresultatene. Ta kopi med jevne mellomrom og før telefonbytte.</li>
   <li><b>⬆ Gjenopprett fra sikkerhetskopi:</b> gir to valg:
     <ul>
       <li><b>Flett inn</b> (anbefalt i klubb): nye løp legges til, løp som finnes fra før hoppes over (ingen duplikater), baner/førere/biler slås sammen etter navn, og rekorder samles der raskeste tid vinner. Kan gjentas og kjøres begge veier mellom telefoner.</li>
@@ -1515,6 +1525,8 @@ const HELP_HTML = `
 <p><b>Pause før finalene (nytt i 3.2):</b> etter at alle kvalifiseringsheatene er kjørt, blir poengtabellen stående i Turnering-fanen, og finalene startes ikke før du trykker «🏁 Start finalene». Kvalifiseringstabellen står også synlig mens finalene kjøres.</p>
 <p><b>Finalerekkefølge og løpsformat (nytt i 3.3):</b> finalene kjøres alltid med de sist rangerte først (C – B – A), slik at A-finalen blir det siste som kjøres. Løpsformatet (rundebasert med antall runder, eller tidsbasert med lengde i minutter) velges rett før første kvalifiseringsheat og på nytt i pausen før finalene startes.</p>
 <p><b>Poeng på skjermene (nytt i 3.4):</b> sluttresultatet viser poengene fra finalen, og kolonnene Fører og Lag står rett. Kvalifiseringstabellen, ferdige finaler og sluttresultatet sendes til live-skjermer og kontrollenheter, og poengstillingen vises der også mellom hver finale.</p>
+<p><b>Beste rundetid i finalene (nytt i 3.5):</b> har to førere i samme finale likt poengantall, vinner den med best rundetid i finalen – dette avgjør rangeringen i finaleresultatet og i sluttresultatet. Sluttresultatet har en egen kolonne med hver finalists beste rundetid, og hele tabellen vises på alle skjermer når turneringen er ferdig.</p>
+<p><b>Finaleresultat per heat (nytt i 3.6):</b> etter hvert finaleheat vises en resultattabell med finalenavn og heatnummer i overskriften (f.eks. «A-finale heat 2») og hvilket spor hver fører kjørte – også etter siste heat i hver finale. Turneringstabellene ligger øverst på live-skjermen og kontrollenheten, og tidtakeren bytter automatisk til Turnering-fanen etter hvert heat.</p>
 
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
@@ -1930,7 +1942,8 @@ function finishRace(){  const r = state.race;
   msg("Løpet er ferdig! 🏁", "ok");
   state.result = snapshotResult(r, total);
   // v3.0: ferdigkjørt turneringsheat registreres i turneringen
-  if(state.tournamentAktiv){ try{ registrerTurneringResultat(state.result); }catch(e){} }
+  const varTurn = state.tournamentAktiv; // v3.6: Turnering-fanen skal vises rett etter et turneringsheat
+  if(varTurn){ try{ registrerTurneringResultat(state.result); }catch(e){} }
   // lagres automatisk, overlever app-omstart (permanent via Safari-adresse)
   const hist = loadHistory();
   hist.push(state.result);
@@ -1941,7 +1954,7 @@ function finishRace(){  const r = state.race;
   if(!state.sim){ try{ oppdaterRekorder(state.result); }catch(e){} }
   document.getElementById("btnStart").disabled = false;
   renderLanes();
-  showTab("results");
+  showTab(varTurn ? "turnering" : "results"); // v3.6: turneringsheat -> stillingen ligger synlig øverst
 }
 
 function abortRace(){
@@ -2784,7 +2797,7 @@ function exportCSV(){
 }
 // felles CSV-bygger: brukes både av tidtakeren og kontrollenheten (v2.11)
 function byggCSV(hist){
-  const rows = [["Løps-ID","Dato","Bane","Klubb","Løpsmodus","Mengde","Plass","Bil","Spor","Runder","Totaltid (sek)","Beste rundetid (sek)","Beste runde nr","Rundetider (sek), * = beste runde"]];
+  const rows = [["Løps-ID","Dato","Bane","Klubb","Løpsmodus","Mengde","Plass","Bil","Spor","Runder","Totaltid (sek)","Beste rundetid (sek)","Beste runde nr","Rundetider (sek), * = beste runde","Turnering"]];
   hist.forEach(r=>{
     const bane = r.bane || "";
     const club = r.club || "";
@@ -2813,6 +2826,7 @@ function byggCSV(hist){
         d.length ? (Math.min(...d)/1000).toFixed(2) : "",
         bestIdx >= 0 ? bestIdx+1 : "",
         d.map((l,li)=>(l/1000).toFixed(2) + (li===bestIdx ? "*" : "")).join(" | "),
+        r.turn || "", // v3.6: turneringsheatet løpet inngikk i (f.eks. «A-finale heat 2»)
       ]);
     });
   });
@@ -2827,15 +2841,15 @@ function exportAllData(){
   const data = {
     app: "bilbane-timer", versjon: APP_VERSION, dato: new Date().toISOString(),
     history: loadHistory(), baner: loadBaner(), bibliotek: loadBib(), rekorder: loadRecs(),
+    turnering: lastTurn(), // v3.6: turneringsresultatene følger med i sikkerhetskopien
     klubbnavn: state.club || "",
     setup
   };
   const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
-  const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json";
   document.body.appendChild(a); a.click(); a.remove();
-  msg("Sikkerhetskopi lastet ned (" + data.history.length + " løp, " + data.baner.length + " baner). Oppbevar den et trygt sted.", "ok");
+  msg("Sikkerhetskopi lastet ned (" + data.history.length + " løp, " + data.baner.length + " baner" + (data.turnering ? ", inkludert turneringsresultatene" : "") + "). Oppbevar den et trygt sted.", "ok");
 }
 // flett sikkerhetskopi inn i eksisterende data: løp etter ID (ingen duplikater),
 // baner/førere/biler etter navn, rekorder der beste tid vinner
@@ -2887,7 +2901,16 @@ function flettData(d){
     });
   });
   saveRecs(recs);
-  return { nyeLop, dupLop, nyeBaner, nyeForere, nyeBiler, rekordOpp };
+  // v3.6: turneringsresultatene føres inn hvis kopien har en ferdig turnering og den lokale ikke er ferdig
+  let turnInn = false;
+  if(d.turnering && typeof d.turnering === "object"){
+    const lokTurn = lastTurn();
+    if(!lokTurn || (d.turnering.fase==="ferdig" && lokTurn.fase!=="ferdig")){
+      saveJSON(TURN_KEY, d.turnering); turnInn = true;
+      if(!T) T = lastTurn();
+    }
+  }
+  return { nyeLop, dupLop, nyeBaner, nyeForere, nyeBiler, rekordOpp, turnInn };
 }
 
 function importAllData(inp){
@@ -2903,12 +2926,14 @@ function importAllData(inp){
       // først: fletteforslag med forhåndsvisning (OK = flett)
       if(confirm("Sikkerhetskopi datert " + datoTxt + " med " + antLop + " løp og " + antBaner + " baner.\n\nOK = FLETT INN (nye løp legges til, løp som finnes fra før hoppes over, beste rekord vinner).\nAvbryt = du får spørsmål om å erstatte i stedet.")){
         const r = flettData(d);
-        renderBaneUI(); renderBib(); renderCarNames(); renderRecords(); renderHistory();
+        renderBaneUI(); renderBib(); renderCarNames(); renderRecords(); renderHistory(); renderTurnering();
         state.result = null; renderResultSummary();
         msg("Flettet inn: " + r.nyeLop + " nye løp" + (r.dupLop ? " (" + r.dupLop + " hoppet over som duplikater)" : "") +
           ", " + r.nyeBaner + " nye baner, " + r.nyeForere + " nye førere, " + r.nyeBiler + " nye biler" +
-          (r.rekordOpp ? ", " + r.rekordOpp + " rekord(er) forbedret" : "") + ".", "ok");
+          (r.rekordOpp ? ", " + r.rekordOpp + " rekord(er) forbedret" : "") +
+          (r.turnInn ? ", turneringsresultater ført inn" : "") + ".", "ok");
       } else if(confirm("Erstatte ALLE data på denne telefonen med sikkerhetskopien?\nEksisterende historikk, baner, bibliotek og rekorder slettes.")){
+        if(d.turnering && typeof d.turnering === "object"){ saveJSON(TURN_KEY, d.turnering); T = lastTurn(); } // v3.6: turneringen erstattes
         if(Array.isArray(d.history)) persistHistory(d.history);
         if(Array.isArray(d.baner)) saveBaner(d.baner);
         if(d.bibliotek && typeof d.bibliotek === "object") saveBib(d.bibliotek);
@@ -2918,7 +2943,7 @@ function importAllData(inp){
           try{ localStorage.setItem(SETUP_KEY, JSON.stringify(d.setup)); }catch(e){}
           loadSetup();
         }
-        renderBaneUI(); renderBib(); renderCarNames(); renderRecords(); renderHistory();
+        renderBaneUI(); renderBib(); renderCarNames(); renderRecords(); renderHistory(); renderTurnering();
         state.result = null; renderResultSummary();
         msg("Sikkerhetskopien er gjenopprettet: " + antLop + " løp og " + antBaner + " baner er på plass.", "ok");
       }
@@ -2994,6 +3019,13 @@ function rankAggregert(plassinger){
   }));
   return Object.values(agg).sort((a,b)=> b.poeng-a.poeng || b.seire-a.seire ||
     ((a.bestMs==null?Infinity:a.bestMs)-(b.bestMs==null?Infinity:b.bestMs)) || a.forer.localeCompare(b.forer,"nb"));
+}
+
+// rangering i en finale: likt poengantall avgjøres av beste rundetid (v3.5)
+function rankFinale(plassinger){
+  return rankAggregert(plassinger).sort((a,b)=> b.poeng-a.poeng ||
+    ((a.bestMs==null?Infinity:a.bestMs)-(b.bestMs==null?Infinity:b.bestMs)) ||
+    b.seire-a.seire || a.forer.localeCompare(b.forer,"nb"));
 }
 
 // oppsettsvalgene i oppsettsfasen (v3.0)
@@ -3132,6 +3164,7 @@ function registrerTurneringResultat(res){
   if(T.fase==="kval"){
     const heat = T.heats[T.heatIndex];
     if(!heat) return;
+    res.turn = "Kvalifisering heat " + (T.heatIndex+1); // v3.6: heatet merkes i historikk og CSV
     T.heatPlassinger.push(heatPlasseringer(res, heat.map(x=>({forer:x.forer, spor:x.spor}))));
     T.heatIndex++;
     if(T.heatIndex >= T.heats.length){
@@ -3142,10 +3175,12 @@ function registrerTurneringResultat(res){
     const f = T.finaler[T.finIndex];
     if(f && f.heatIndex < f.heats.length){
       const heat = f.heats[f.heatIndex];
+      res.turn = f.navn + " heat " + (f.heatIndex+1); // v3.6: heatet merkes i historikk og CSV
       f.heatPlassinger.push(heatPlasseringer(res, heat.map(x=>({forer:x.forer, spor:x.spor}))));
       f.heatIndex++;
       if(f.heatIndex >= f.heats.length){
-        f.plasseringer = rankAggregert(f.heatPlassinger).map(x=>x.forer);
+        // v3.5: likt poengantall i finalen avgjøres av beste rundetid
+        f.plasseringer = rankFinale(f.heatPlassinger).map(x=>x.forer);
         T.finIndex++;
         if(T.finIndex >= T.finaler.length) byggTurnSlutt();
       }
@@ -3186,8 +3221,8 @@ function lagTurnFinaler(){
 function byggTurnSlutt(){
   T.slutt = [];
   T.finaler.slice().reverse().forEach(f=>{ // v3.3: A-finalen teller øverst i sluttresultatet
-    const finRank = rankAggregert(f.heatPlassinger || []); // v3.4: poengene fra finalen følger med i sluttresultatet
-    (f.plasseringer || f.forere.slice()).forEach(n=>T.slutt.push({ navn:n, kilde:f.navn, poeng:(finRank.find(x=>x.forer===n)||{}).poeng })); });
+    const finRank = rankFinale(f.heatPlassinger || []); // v3.5: likt poengantall avgjøres av beste rundetid, og beste runde følger med i sluttresultatet
+    (f.plasseringer || f.forere.slice()).forEach(n=>{ const fr = finRank.find(x=>x.forer===n)||{}; T.slutt.push({ navn:n, kilde:f.navn, poeng:fr.poeng, bestMs:fr.bestMs }); }); });
   if(T.restForer) T.slutt.push({ navn:T.restForer, kilde:"sisteplass uten finale", poeng:null });
   T.fase = "ferdig";
   state.tournamentAktiv = false;
@@ -3235,6 +3270,27 @@ function turnTabellHTML(tittel, rader){
       '<td style="background:#33415c1a; border:2px solid #33415c;">'+(x.seire||0)+'</td>' +
       '<td style="background:#33415c1a; border:2px solid #33415c; border-radius:0 10px 10px 0;">'+(x.bestMs!=null?fmtLap(x.bestMs):"-")+'</td></tr>').join("") +
     '</table></div>';
+}
+
+// resultat-tabell for ett finalheat: finalenavn og heatnummer i overskriften, spor per fører (v3.6)
+function turnHeatTabellHTML(tittel, heat, rad){
+  if(!rad || !rad.length) return "";
+  const sporFor = n => { const x = (heat||[]).find(y=>y.forer===n); return x ? x.spor : null; };
+  return '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">' + esc(tittel) + '</h2>' +
+    '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th><th>Spor</th><th>Poeng</th><th>Beste runde</th></tr>' +
+    rad.map((x,i)=>{ const sp = sporFor(x.forer); return '<tr><td style="background:'+(i===0?'rgba(37,99,235,.25); font-weight:700;':'#33415c1a;')+' border:2px solid #33415c; border-radius:10px 0 0 10px;">'+(i+1)+'.</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(x.forer)+'</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;">'+(sp!=null?'<span style="color:'+(LANE_COLORS[sp]||"#33415c")+';">●</span> Spor '+(sp+1):"-")+'</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;"><b>'+x.poeng+'</b></td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c; border-radius:0 10px 10px 0;">'+(x.bestMs!=null?fmtLap(x.bestMs):"-")+'</td></tr>'; }).join("") +
+    '</table></div>';
+}
+
+// alle kjørte heat i en finale som resultattabeller, i heatrekkefølge (v3.6)
+function turnFinHeatTabeller(f){
+  let h = "";
+  for(let i=0; i<(f.heatPlassinger||[]).length; i++) h += turnHeatTabellHTML(f.navn + " heat " + (i+1), f.heats[i], f.heatPlassinger[i]);
+  return h;
 }
 
 // turneringsfanen: oppsett, kvalifisering, finaler og sluttresultat (v3.0)
@@ -3327,13 +3383,14 @@ function renderTurnering(){
           T.aktiveSpor.map(si=>'<label style="margin-right:8px;"><input type="checkbox" '+(f.spor.includes(si)?"checked":"")+' onchange="turnSetFinSpor('+fi+','+si+')" /> Spor '+(si+1)+'</label>').join("") +
           ' <span class="info">Finalen bruker like mange spor som det er førere – et nytt spor bytter ut det siste valgte.</span></div>';
       }
+      html += turnFinHeatTabeller(f); // v3.6: resultat per heat med finalenavn, heatnummer og spor
       if(!ferdig){
         const heat = f.heats[f.heatIndex];
         html += '<div style="margin-top:6px;">Heat '+(f.heatIndex+1)+': ' + heat.map(x=>'<span class="pill" style="margin:2px;"><span style="color:'+(LANE_COLORS[x.spor]||"#33415c")+';">●</span> Spor '+(x.spor+1)+' · '+esc(x.forer)+'</span>').join(" ") + '</div>';
         if(T.finIndex===fi) html += '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startNesteTurnHeat()">🏁 Start '+esc(f.navn)+' heat '+(f.heatIndex+1)+'</button></div>';
         else html += '<p class="info">Venter – kjør finalene i rekkefølge.</p>';
       } else {
-        html += turnTabellHTML(f.navn + " – resultat", rankAggregert(f.heatPlassinger));
+        html += turnTabellHTML(f.navn + " – resultat", rankFinale(f.heatPlassinger));
       }
       html += '</div>';
     });
@@ -3352,11 +3409,12 @@ function renderTurnering(){
 function turnSluttHTML(){
   if(!T || !T.slutt) return "";
   return '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">🏆 Sluttresultat</h2>' +
-    '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th><th>Lag</th><th>Poeng</th></tr>' +
+    '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th><th>Lag</th><th>Poeng</th><th>Beste runde</th></tr>' +
     (T.slutt||[]).map((x,i)=>'<tr><td style="background:'+(i===0?'rgba(37,99,235,.25); font-weight:700;':'#33415c1a;')+' border:2px solid #33415c; border-radius:10px 0 0 10px;">'+(i+1)+'.</td>' +
       '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(x.navn)+(i===0?' 🏆':'')+' <span class="info">('+esc(x.kilde||'')+')</span></td>' +
       '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(turnLagFor(x.navn))+'</td>' +
-      '<td style="background:'+(i===0?'rgba(37,99,235,.25);':'#33415c1a;')+' border:2px solid #33415c; border-radius:0 10px 10px 0;"><b>'+(x.poeng!=null?x.poeng:"-")+'</b></td></tr>').join("") +
+      '<td style="background:'+(i===0?'rgba(37,99,235,.25);':'#33415c1a;')+' border:2px solid #33415c;"><b>'+(x.poeng!=null?x.poeng:"-")+'</b></td>' +
+      '<td style="background:'+(i===0?'rgba(37,99,235,.25);':'#33415c1a;')+' border:2px solid #33415c; border-radius:0 10px 10px 0;">'+(x.bestMs!=null?fmtLap(x.bestMs):"-")+'</td></tr>').join("") +
     '</table>' +
     ((T.byttelogg||[]).length ? '<p class="info" style="margin-top:8px;"><b>Godkjente bilbytter:</b> ' + T.byttelogg.map(b=>esc(b.forer)+' → «'+esc(b.til)+'» ('+esc(b.sted)+')').join(" · ") + '</p>' : "") +
     '</div>';
@@ -3367,7 +3425,7 @@ function turnStillingHTML(){
   let h = "";
   if(T.heatPlassinger && T.heatPlassinger.length) h += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
   if(T.fase==="finaler" || T.fase==="ferdig"){
-    (T.finaler||[]).forEach(f=>{ if(f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankAggregert(f.heatPlassinger)); });
+    (T.finaler||[]).forEach(f=>{ h += turnFinHeatTabeller(f); if(f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankFinale(f.heatPlassinger)); });
   }
   if(T.fase==="ferdig") h += turnSluttHTML();
   if(!h) return "";
@@ -3566,6 +3624,7 @@ function handleRemoteCmd(conn, d){  if(!d || d.type !== "cmd") return;
         const data = {
           app: "bilbane-timer", versjon: APP_VERSION, dato: new Date().toISOString(),
           history: loadHistory(), baner: loadBaner(), bibliotek: loadBib(), rekorder: loadRecs(),
+          turnering: lastTurn(), // v3.6: turneringsresultatene følger med i sikkerhetskopien
           klubbnavn: state.club || "",
           setup
         };
