@@ -1043,6 +1043,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.24", date:"28.12.2026", items:[
+    "Tidsbaserte løp: når tiden renner ut avsluttes løpet umiddelbart, og resultatet rangeres etter nye regler – flest fullførte runder vinner; ved likt rundetall teller tiden på siste fullførte runde (kortest vinner), og bilene bak i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). DNF er bortfalt – alle biler får plassering",
+    "Falsk start avbryter nå hele løpet: nedtellingen stoppes, «⚠️ FALSK START» vises med bilens navn, og Start-knappen blir klar igjen. Løpsnummeret brukes til neste start – det tildeles først når et løp fullføres og lagres, så ingen nummer går tapt",
+    "Kontroll og skjerm følger de samme reglene: løpslisten sorteres etter flest runder og siste passering i tidsbaserte løp, og gammel «DNF»-merking er fjernet også der og i CSV-eksporten"
+  ]},
   { v:"v2.23", date:"28.12.2026", items:[
     "Appen hetter nå «Bilbane PRO» – nytt navn i tittel, startskjerm, bruksanvisning, resultatprotokoll, delingsbilde og hjemskjerm-app. Eldre sikkerhetskopier og data flyttes uendret",
     "Kameratestmodus («🧪 Test soner»): tydelig visuell markering når en sone trigges, i tillegg til lyden – hele raden blinker i sporfargen med glød rundt, og et stort banner i sporfargen viser «🏁 PASSERING» med spornavnet i ca. et halvt sekund"
@@ -1298,7 +1303,7 @@ const HELP_HTML = `
 <h3>4. Før løpet</h3>
 <ul>
   <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»).</li>
-  <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Begge former avsluttes så snart første bil er i mål: rundebasert når første bil fullfører siste runde, tidsbasert når første bil passerer mållinjen etter at tiden er ute (det spilles målsignal når tiden renner ut). Resten rangeres etter fullførte runder; biler med likt rundetall rangeres etter løpstid (kortest først); biler som ikke er i mål, får DNF og rangeres sist. «Mål nå» avslutter umiddelbart.</li>
+  <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> «Velg bane / legg inn ny bane». Velges en lagret bane, vises en hake «✓ navn» som bekrefter at dette er gjeldende bane. Nye baner skrives inn i tekstfeltet. Banefoto kan legges til (trykk på fotoet for fullskjerm, bytte eller slette). Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
   <li><b>Klubb/arrangør:</b> valgfritt navn som vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
@@ -1308,7 +1313,7 @@ const HELP_HTML = `
 <ol>
   <li>Fanen <b>Løp</b> → «Start». Nedtellingen viser et startlys: ved 6 sekunder eller mer 12 prikker i to linjer à 6, som tennes paralellt én og én på hver linje; ved kortere nedtelling 3 prikker de siste sekundene. Tallene er store, ca. to prikker breie.</li>
   <li>Ved start: alle prikkene forsvinner og <b>GO!</b> står på skjermen i store bokstaver, med en kort hvit flash. Lommelykten blinker én gang hvis den ikke er i bruk.</li>
-  <li><b>Falskstart:</b> krysser en bil sonen før grønt lys (også med simulatorknappene/tastene), varsles «⚠️ FALSK START» med bilens navn.</li>
+  <li><b>Falskstart:</b> krysser en bil sonen før grønt lys (også med simulatorknappene/tastene), avbrytes løpet med en gang: «⚠️ FALSK START» vises med bilens navn, nedtellingen stoppes og Start-knappen blir klar igjen. Løpsnummeret går ikke tapt – det tildeles først når et løp fullføres, så neste start får samme nummer.</li>
   <li>Passeringer registreres automatisk i sonene. Bilens kort blinker i bilens farge, og hver bil har egen lyd (bjelle, boing, laser, pling).</li>
 </ol>
 <p>Per bil vises: runder, totaltid, siste rundetid, beste rundetid (⭐ eget, 🏆 best av alle) og rundeliste. Knapper: <b>Start</b>, <b>Mål nå</b> (avslutter umiddelbart), <b>Treningsmodus</b>, <b>Avbryt</b> (uten lagring) og <b>⇅ Leder øverst</b> (ledende bil øverst i listen, valget lagres).</p>
@@ -1323,7 +1328,7 @@ const HELP_HTML = `
 </ul>
 
 <h3>7. Etter løpet</h3>
-<p>Vinneren markeres med 🏆 og blå bakgrunn. Beste rundetid vises med rundenummer, f.eks. 12,34 (R5). Rundebaserte løp: bare vinnerbilen oppføres med løpstid. Tidsbaserte løp: første bil i hvert rundetall viser sin egen løpstid, og biler med likt rundetall bak denne viser tidsdifferansen (f.eks. «+3,4 s»); biler som ikke kom i mål viser «DNF» og rangeres sist; spor uten registrerte runder sløyfes fra listen. Resultatet lagres automatisk med fortløpende løps-ID, banenavn og klubb.</p>
+<p>Vinneren markeres med 🏆 og blå bakgrunn. Beste rundetid vises med rundenummer, f.eks. 12,34 (R5). Rundebaserte løp: bare vinnerbilen oppføres med løpstid. Tidsbaserte løp: alle biler rangeres etter fullførte runder, og tiden for siste fullførte runde vises som løpstid – den beste i hvert rundetall viser sin egen tid, og biler med likt rundetall bak denne viser tidsdifferansen (f.eks. «+3,4 s»). Ingen DNF; spor uten registrerte runder sløyfes fra listen. Resultatet lagres automatisk med fortløpende løps-ID, banenavn og klubb.</p>
 <p><b>🖨 Resultatprotokoll (PDF):</b> lager en offisielt utseende protokoll med klubbnavn og logo, bane, dato, resultatliste, banerekorder per spor (aller beste markert med ★ BANEREKORD) og signaturfelt for tidsvakt og banemester. Velg «Lagre som PDF» i utskriftsdialogen for å få den som PDF-fil.</p>
 <p><b>📤 Del resultat:</b> lager et formatert bilde av resultatet med klubbnavn, vinner, liste og banerekorder, og åpner Del-menyen (Messenger, sosiale medier). Støttes ikke deling av bilde, lastes bildet ned til telefonen i stedet.</p>
 <p>Rekorder (beste rundetid per bane og per spor) oppdateres automatisk etter ekte løp, ikke i simulatoren og ikke i treningsmodus.</p>
@@ -1370,7 +1375,7 @@ const HELP_HTML = `
 <p><b>Admin fra kontrollen (v2.13):</b> slett enkeltløp med 🗑-knappen per løp i historikken, slett all historikk eller banerekorder (bekreftelse på kontrollen), og hent sikkerhetskopi ned på kontrollenheten med «⬇ Sikkerhetskopi». Gjenoppretting av en sikkerhetskopi gjøres på tidtakeren, der dataene hører hjemme.</p>
 
 <h3>11. Simulatoren</h3>
-<p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene gir falskstart-varsel under nedtelling). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
+<p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
 
 <h3>12. Telefonens lys</h3>
 <p>Knappen «💡 Lys på» (vises når kameraet er på) tenner telefonens lommelykt for jevn belysning og færre feilregistreringer. Valget lagres: lyset tenner automatisk neste gang hvis det var på. Styrken kan ikke justeres, kun av/på. Plasser telefonen litt vinklet fra siden.</p>
@@ -1599,7 +1604,7 @@ function startRace(remote){
   cn.style.color = "";
   let lastShown = cd+1;
   (function cdLoop(){
-    if(r.phase!=="countdown"){ overlay.style.display="none"; return; }
+    if(r.phase!=="countdown"){ if(!r._falseStartAbort) overlay.style.display="none"; return; }
     const remain = r.countdownEnd - now();
     broadcastState(); // nedtellingen sendes til kontroll og skjermer (v2.10)
     const disp = Math.ceil(remain/1000);
@@ -1670,15 +1675,10 @@ function tickLoop(){  const r = state.race;
       : raceInfoText();
   }
   if(r.mode==="time" && elapsed >= r.durationMs){
-    // tiden er ute: løpet fortsetter til første bil passerer mållinjen – den passeringen avslutter løpet (v2.21)
-    if(!r.timeUp){
-      r.timeUp = true;
-      if(state.camRunning && !state.torchOn) blinkTorch(4);
-      finishSignal();
-      msg("⏱ Tiden er ute! Løpet fortsetter til første bil er i mål – eller trykk «Mål nå».", "ok");
-      broadcastState(true);
-      return;
-    }
+    // tiden er ute: løpet avsluttes umiddelbart og rangeres etter nye regler (v2.24)
+    r.timeUp = true;
+    finishRace(); // tiden er ute: løpet avsluttes umiddelbart (v2.24)
+    return;
   }
   // begrens gjenbygging av bil-listen til 10 ganger/sek (berøringer virker da under løpet)
   if(now() - lastLaneRenderMs > 100){ lastLaneRenderMs = now(); renderLanes(); }
@@ -1686,16 +1686,28 @@ function tickLoop(){  const r = state.race;
   requestAnimationFrame(tickLoop);
 }
 
-// bil som krysser sonen før start: falskstart-varsel
+// bil som krysser sonen før start: falskstart – løpet avbrytes (v2.24)
 function falseStart(laneIdx){
   const r = state.race;
   if(!r || r.phase!=="countdown") return;
-  if(r.falseStarts[laneIdx]) return; // ett varsel per bil er nok
   r.falseStarts[laneIdx] = true;
   beep(160, 0.6, 0.5, "sawtooth");
+  const navn = r.names[laneIdx] || ("Spor " + (laneIdx+1));
   const el = document.getElementById("countFalse");
-  if(el){ el.style.display = "block"; el.textContent = "⚠️ FALSK START: " + (r.names[laneIdx] || ("Spor " + (laneIdx+1))); }
-  msg("⚠️ Falsk start: " + (r.names[laneIdx] || ("Spor " + (laneIdx+1))) + " passerte mållinjen før grønt lys.", "err");
+  if(el){ el.style.display = "block"; el.textContent = "⚠️ FALSK START: " + navn; }
+  const cn = document.getElementById("countNum");
+  if(cn){ cn.textContent = ""; cn.style.fontSize = ""; cn.style.color = ""; cn.style.lineHeight = ""; }
+  msg("⚠️ Falsk start: " + navn + " passerte mållinjen før grønt lys – løpet er avbrutt, trykk Start på nytt. Løpsnummeret brukes til neste start.", "err");
+  // v2.24: falsk start avbryter hele løpet; løpsnummeret tildeles først når et løp fullføres
+  // og lagres, så nummeret som eventuelt var påtenkt brukes automatisk til neste start
+  r.phase = "idle";
+  r._falseStartAbort = true;
+  setTimeout(()=>{ document.getElementById("countdownOverlay").style.display = "none"; r._falseStartAbort = false; }, 2500);
+  document.getElementById("btnStart").disabled = false;
+  const sc = document.getElementById("simClock");
+  if(sc){ sc.textContent = "00:00.0"; sc.style.color = "#9fb3d1"; }
+  broadcastState(true);
+  renderLanes();
 }
 
 function registerLap(laneIdx){
@@ -1703,7 +1715,6 @@ function registerLap(laneIdx){
   if(r && r.phase==="countdown"){ falseStart(laneIdx); return; }
   const t = now();
   const car = r.cars[laneIdx];
-  if(r.mode==="time" && car.finished) return; // bilen er i mål etter sperring – ikke flere runder
   if(t - car.lastTrig < r.minLap) return;
   car.lastTrig = t;
   const elapsed = t - r.startAt;
@@ -1711,14 +1722,6 @@ function registerLap(laneIdx){
   car.lastFlash = now(); // visuell markering av passeringen
   lapSound(laneIdx); // egen lyd per spor: bjelle, boing, laser, pling
   broadcastState(true);
-  // tidsbasert + tiden er ute: passeringen setter bilen i mål med sin løpstid
-  if(r.mode==="time" && r.timeUp){
-    car.finished = true; car.finishTime = elapsed;
-    beep(1500,0.2,0.4);
-    renderLanes();
-    finishRace(); // første bil i mål avslutter hele løpet, også i tidsbaserte løp (v2.21)
-    return;
-  }
   if(r.mode==="laps" && car.laps.length >= r.lapsTarget){
     car.finished = true; car.finishTime = elapsed;
     beep(1500,0.2,0.4);
@@ -1737,8 +1740,10 @@ function finishRace(){  const r = state.race;
   r.endAt = now();
   const total = r.endAt - r.startAt;
   if(r.mode==="time"){
-    // tidsbasert: biler som ikke er i mål får DNF (ingen løpstid registreres)
-    r.cars.forEach(c=>{ if(!c.finished) c.dnf = true; });
+    // tidsbasert (v2.24): ingen DNF – alle biler rangeres etter fullførte runder,
+    // og tiden for siste passering (siste fullførte runde) brukes som løpstid og
+    // tiebreak ved likt rundetall; spor uten runder sløyfes fra resultatet
+    r.cars.forEach(c=>{ if(c.laps.length) c.finishTime = c.laps[c.laps.length-1]; });
   }else{
     r.cars.forEach(c=>{ if(!c.finished){ c.finished = true; c.finishTime = total; } });
   }
@@ -1876,8 +1881,8 @@ function renderLanes(){
   // rekkefølge: ledende bil øverst (kan slås av), fast rekkefølge ellers
   let order = r.cars.map((c,i)=>i);
   if(state.sortLead && r.phase!=="idle"){
-    // samme regel som sluttresultatet: flest runder, ved likt rundetall kortest sum av fullførte runder
-    order.sort((a,b)=> (r.cars[b].laps.length - r.cars[a].laps.length) || (lapSumMs(r.cars[a]) - lapSumMs(r.cars[b])));
+    // samme regel som sluttresultatet: flest runder; tidsbasert deretter tidligst siste passering, rundebasert kortest rundesum
+    order.sort((a,b)=> (r.cars[b].laps.length - r.cars[a].laps.length) || (r.mode==="time" ? (r.cars[a].laps[r.cars[a].laps.length-1] ?? Infinity) - (r.cars[b].laps[r.cars[b].laps.length-1] ?? Infinity) : (lapSumMs(r.cars[a]) - lapSumMs(r.cars[b]))));
   }
   // simuleringsknapper: bygges bare én gang per løp (ikke 60 ganger/sek, da bleberøringene borte på iPhone)
   const simBar = document.getElementById("simBar");
@@ -1932,10 +1937,10 @@ function renderLanes(){
     const flashStyle = flash ? `box-shadow: 0 0 0 3px ${LANE_COLORS[i]}; background:${LANE_COLORS[i]}22;` : "";
     return `<div class="card lane" style="border-left-color:${LANE_COLORS[i]};${isWinner?'background:#1d2f52; border-color:#2563eb;':''}${flashStyle}">
       <div class="row" style="justify-content:space-between;">
-        <div><b>${r.names[i]}</b>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':(c.dnf?'<span class="pill">DNF</span>':(r.timeUp&&r.mode==="time"?'<span class="pill">⏱ Ute å kjører</span>':'')))}</div>
+        <div><b>${r.names[i]}</b>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':'')}</div>
         <div style="text-align:right;font-variant-numeric:tabular-nums;">
           <div class="big">${c.laps.length} <span style="font-size:.9rem;color:#9fb3d1;">runder</span></div>
-          <div style="color:#9fb3d1;">Totalt: ${c.finishTime!=null ? fmtTime(c.finishTime) : (r.phase==="finished" ? "DNF" : fmtTime(elapsed))}</div>
+          <div style="color:#9fb3d1;">Totalt: ${c.finishTime!=null ? fmtTime(c.finishTime) : (r.phase==="finished" ? "-" : fmtTime(elapsed))}</div>
         </div>
       </div>
       <div class="row" style="margin-top:6px; font-variant-numeric:tabular-nums;">
@@ -1977,8 +1982,9 @@ function snapshotResult(r, total){
 }
 
 // plasseringsrekkefølge per regel: først i mål ved rundebasert løp, deretter flest runder,
-// ved likt rundetall kortest sum av fullførte runder (rundebasert) / kortest totaltid (tidsbasert).
-// Tidsbaserte løp: biler som kom i mål rangeres alltid foran DNF-biler; DNF-biler sist, etter rundetall.
+// ved likt rundetall kortest sum av fullførte runder (rundebasert). kortest totaltid (tidsbasert).
+// Tidsbaserte løp (v2.24): flest runder vinner; ved likt rundetall vinner tidligere
+// passering av siste fullførte runde. Ingen DNF – alle biler rangeres.
 function placementOrder(r, cars){
   const target = r.mode==="laps" ? r.amount : 0;
   const sumMs = c => lapTimes(c.laps).reduce((a,b)=>a+b,0);
@@ -1990,9 +1996,7 @@ function placementOrder(r, cars){
       if(a.laps.length !== b.laps.length) return b.laps.length - a.laps.length;
       return sumMs(a) - sumMs(b);
     }
-    // tidsbasert: i mål først, deretter flest runder, kortest løpstid; DNF aller sist
-    const ad = a.totalMs==null ? 1 : 0, bd = b.totalMs==null ? 1 : 0;
-    if(ad !== bd) return ad - bd;
+    // tidsbasert: flest runder først, deretter kortest tid på siste fullførte runde
     if(a.laps.length !== b.laps.length) return b.laps.length - a.laps.length;
     return tm(a) - tm(b);
   });
@@ -2045,7 +2049,7 @@ function byggResultatRader(res){
     // løpstid: tidsbasert = referansebilen i hvert rundetall viser egen løpstid, øvrige viser +differanse
     let totalCell;
     if(res.mode==="time"){
-      if(c.totalMs==null) totalCell = "DNF";
+      if(c.totalMs==null) totalCell = "-"; // kun eldre løp uten løpstid
       else if(c.laps.length !== timeRef.laps){ timeRef = { laps:c.laps.length, t:c.totalMs }; totalCell = fmtTime(c.totalMs); }
       else{ const diff = c.totalMs - timeRef.t; totalCell = diff>0 ? "+" + (diff/1000).toFixed(1).replace(".", ",") + " s" : fmtTime(c.totalMs); }
     }
@@ -2544,8 +2548,8 @@ function byggCSV(hist){
       const d = lapTimes(c.laps);
       const bestIdx = d.length ? d.indexOf(Math.min(...d)) : -1;
       const isWinner = c===winner;
-      // i rundebaserte løp oppføres bare vinnerbilen med løpstiden; DNF = «DNF»
-      const totalCell = r.mode==="laps" ? (isWinner ? (c.totalMs/1000).toFixed(2) : (lapSumMs(c)/1000).toFixed(2)) : (c.totalMs==null ? "DNF" : (c.totalMs/1000).toFixed(2));
+      // rundebasert: bare vinnerbilen med løpstid; tidsbasert: tiden for siste fullførte runde
+      const totalCell = r.mode==="laps" ? (isWinner ? (c.totalMs/1000).toFixed(2) : (lapSumMs(c)/1000).toFixed(2)) : (c.totalMs==null ? "" : (c.totalMs/1000).toFixed(2));
       rows.push([
         r.id || "",
         new Date(r.date).toLocaleString("nb-NO"),
@@ -2874,7 +2878,7 @@ function broadcastPayload(){
     sortLead: state.sortLead === true,
     timeUp: r.timeUp === true,
     countdownMs: r.phase==="countdown" ? Math.max(0, r.countdownEnd - now()) : 0,
-    cars: r.cars.map(c=>({ count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true })),
+    cars: r.cars.map(c=>({ count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true, lastMs: c.laps.length ? Math.round(c.laps[c.laps.length-1]) : null })),
     winnerIdx
   };
 }
@@ -3131,7 +3135,7 @@ function renderControl(d){
   const info = document.getElementById("ctrlInfo");
   if(info){
     const faseTxt = d.phase==="countdown" ? "Nedtelling..."
-      : d.phase==="running" ? (d.mode==="train" ? "Treningsmodus på" : (d.mode==="time" ? (d.timeUp ? "⏱ Tiden er ute – første bil i mål avslutter!" : "Løp pågår") : "Løp pågår"))
+      : d.phase==="running" ? (d.mode==="train" ? "Treningsmodus på" : "Løp pågår")
       : d.phase==="finished" ? "Løpet er ferdig 🏁" : "Klar til start";
     info.textContent = (d.club ? d.club + " · " : "") + faseTxt + (d.mode && d.mode!=="train" ? (d.mode==="time" ? " · " + d.amount + " min" : " · " + d.amount + " runder") : "");
   }
@@ -3149,13 +3153,13 @@ function renderControl(d){
     const sumMs = c => (c.durations||[]).reduce((a,b)=>a+b,0);
     const rekke = d.names.map((_,i)=>i);
     if(d.sortLead && d.phase!=="countdown"){
-      rekke.sort((a,b)=> ((d.cars[b].count||0)-(d.cars[a].count||0)) || (sumMs(d.cars[a])-sumMs(d.cars[b])));
+      rekke.sort((a,b)=> ((d.cars[b].count||0)-(d.cars[a].count||0)) || (d.mode==="time" ? ((d.cars[a].lastMs ?? Infinity)-(d.cars[b].lastMs ?? Infinity)) : (sumMs(d.cars[a])-sumMs(d.cars[b]))));
     }
     lanesEl.innerHTML = rekke.map(i=>{
       const n = d.names[i];
       const c = d.cars[i] || {};
       const erVinner = d.phase==="finished" && d.winnerIdx===i;
-      const pill = erVinner ? '<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>' : (c.finished ? '<span class="pill">MÅL</span>' : (c.dnf ? '<span class="pill">DNF</span>' : (d.phase==="running" && d.mode==="time" && d.timeUp ? '<span class="pill">⏱ Ute å kjører</span>' : "")));
+      const pill = erVinner ? '<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>' : (c.finished ? '<span class="pill">MÅL</span>' : "");
       const flash = ctrlFlashes[i] && (Date.now() - ctrlFlashes[i] < 1200);
       // løpsutvikling per bil: siste/beste rundetid og åpnebar rundeliste (v2.20)
       const du = c.durations || [];
@@ -3261,13 +3265,13 @@ function renderSpectator(d){
   } else if(specCdLast !== null){ specCdLast = null; try{ startSignal(); }catch(e){} }
   const clubTxt = d.club ? d.club + " · " : "";
   document.getElementById("specInfo").textContent = clubTxt +
-    (d.phase==="running" ? (d.mode==="train" ? "Treningsmodus" : (d.mode==="time" ? (d.timeUp ? "⏱ Tiden er ute – kjør inn til mål!" : `Tidsbasert: ${d.amount} min`) : `Rundebasert: ${d.amount} runder`))
+    (d.phase==="running" ? (d.mode==="train" ? "Treningsmodus" : (`Tidsbasert: ${d.amount} min`))
     : d.phase==="finished" ? "Løpet er ferdig 🏁" : "Venter på løpsstart...");
   const gb = Math.min(...d.cars.map(c=>c.durations.length?Math.min(...c.durations):Infinity));
   // ledende bil øverst også på skjermen (føler tidtakingens valg)
   let specOrder = d.cars.map((c,i)=>i);
   if(d.sortLead) specOrder.sort((a,b)=> (d.cars[b].count - d.cars[a].count) ||
-    (d.cars[a].durations.reduce((x,y)=>x+y,0) - d.cars[b].durations.reduce((x,y)=>x+y,0)));
+    (d.mode==="time" ? ((d.cars[a].lastMs ?? Infinity)-(d.cars[b].lastMs ?? Infinity)) : (d.cars[a].durations.reduce((x,y)=>x+y,0) - d.cars[b].durations.reduce((x,y)=>x+y,0))));
   // treningsmodus: beste rundetid med fører/lag og bil øverst, oppdateres live
   let trainTop = "";
   if(d.mode==="train"){
@@ -3295,7 +3299,7 @@ function renderSpectator(d){
     const specFlashStyle = specFlash ? `box-shadow: 0 0 0 3px ${LANE_COLORS[i%LANE_COLORS.length]}; background:${LANE_COLORS[i%LANE_COLORS.length]}22;` : "";
     return `<div class="card lane" style="border-left-color:${LANE_COLORS[i%LANE_COLORS.length]};${isWinner?'background:#1d2f52; border-color:#2563eb;':''}${specFlashStyle}">
       <div class="row" style="justify-content:space-between;">
-        <div><b>${d.names[i]}</b>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':(c.dnf?'<span class="pill">DNF</span>':''))}</div>
+        <div><b>${d.names[i]}</b>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':'')}</div>
         <div class="big">${c.count} <span style="font-size:.9rem;color:#9fb3d1;">runder</span></div>
       </div>
       <div class="row" style="margin-top:4px; font-variant-numeric:tabular-nums;">
