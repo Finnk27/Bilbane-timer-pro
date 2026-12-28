@@ -376,22 +376,6 @@
   </div>
   <div id="ctrlLanes"></div>
   <div class="card" style="margin-top:12px;">
-    <div class="row" style="justify-content:space-between; align-items:center;">
-      <h2 style="margin:0;">📷 Kamera-følsomhet på tidtakeren</h2>
-      <button id="ctrlSensBtn" onclick="toggleCtrlSens()">Åpne</button>
-    </div>
-    <div class="info" style="margin-top:6px;">Justér følsomheten i tidtakerens kamera (lavere = mer følsom). Virker også mens et løp pågår. Sonene må fortsatt tegnes på tidtakeren.</div>
-    <div id="ctrlSensBox" style="display:none; margin-top:8px;">
-      <div class="row">
-        <label style="margin:0;">Følsomhet:</label>
-        <input type="range" id="ctrlSens" min="5" max="80" style="flex:1;" />
-      </div>
-      <div class="row" style="margin-top:6px;">
-        <button class="primary" onclick="sendCtrlSens()">💾 Send følsomhet til tidtakeren</button>
-      </div>
-    </div>
-  </div>
-  <div class="card" style="margin-top:12px;">
     <h2 style="margin-top:0;">⚙️ Oppsett på tidtakeren</h2>
     <p class="info">Endre og send til tidtakeren. Sonene må fortsatt tegnes på tidtakeren (de følger kamerabildet).</p>
     <div class="row">
@@ -426,6 +410,22 @@
     </div>
     <div id="ctrlHistory" style="display:none; margin-top:10px;"></div>
     <p class="info" style="margin-top:8px;">Historikken og rekordene ligger på tidtakeren; kontrollen viser og kan administrere dem på avstand. Gjenoppretting av sikkerhetskopi gjøres på tidtakeren.</p>
+  </div>
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <h2 style="margin:0;">📷 Kamera-følsomhet på tidtakeren</h2>
+      <button id="ctrlSensBtn" onclick="toggleCtrlSens()">Åpne</button>
+    </div>
+    <div class="info" style="margin-top:6px;">Justér følsomheten i tidtakerens kamera (lavere = mer følsom). Virker også mens et løp pågår. Sonene må fortsatt tegnes på tidtakeren.</div>
+    <div id="ctrlSensBox" style="display:none; margin-top:8px;">
+      <div class="row">
+        <label style="margin:0;">Følsomhet:</label>
+        <input type="range" id="ctrlSens" min="5" max="80" style="flex:1;" />
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button class="primary" onclick="sendCtrlSens()">💾 Send følsomhet til tidtakeren</button>
+      </div>
+    </div>
   </div>
   <p class="info" style="margin-top:10px;">Kontrollenheten styrer løpene på tidtakeren: Start bruker oppsettet som står der (modus, lengde, nedtelling, bane). Kamera, soner og lagring holdes på tidtakeren.</p>
 </div>
@@ -1090,6 +1090,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.29", date:"28.12.2026", items:[
+    "Tilkoblingskodene bruker bare bokstaver (A–Z, uten I og O) – ingen tall å forveksle",
+    "Gjenoppkoblingen er strammet opp: en fungerende forbindelse rives ikke lenger ned av signalfeil eller vakter, og et pågående tilkoblingsforsøk får fred i 15 sekunder – å endre modus og oppsett fra kontrollenheten virker nå som det skal",
+    "Kortet «📷 Kamera-følsomhet på tidtakeren» er flyttet ned under «📜 Historikk og admin» på kontrollenheten"
+  ]},
   { v:"v2.28", date:"28.12.2026", items:[
     "Duplikatkontroll i Oppsett: samme fører eller samme bil kan ikke velges i flere spor – valget avvises med en tydelig melding, oppsett med duplikater fra kontrollenheten avvises, og en løpsstart blokkeres til det er rettet",
     "Gjenoppkobling (v2.28): tidtakeren gjenoppretter selv forbindelsen til serveren hvis den ryker, og rydder døde forbindelser – statusen «tilkoblet» stemmer nå alltid på tidtakeren",
@@ -1128,7 +1133,7 @@ const CHANGELOG = [
     "Målgang virker likt i begge løpsformer: også tidsbaserte løp avsluttes så snart første bil er i mål – første passering etter at tiden er ute. De øvrige bilene rangeres som før (fullførte runder, deretter løpstid; uten målgang = DNF sist)",
     "Kontrollenheten viser løpet på samme måte som tidtakeren: ledende bil øverst i listen underveis, og vinner øverst med plasseringer nedover når målet er nådd",
     "Resultatlisten på tidtakeren: hver bil får en ramme i sporfargen sin rundt bilnavnet",
-    "Kamera-følsomhetsjusteringen på kontrollen ligger i et eget kort som kan åpnes og lukkes, og følsomheten kan sendes til tidtakeren også mens et løp pågår"
+    "Kamera-følsomhetsjusteringen på kontrollen ligger i et eget kort nederst, under historikk og admin, og følsomheten kan sendes til tidtakeren også mens et løp pågår"
   ]},
   { v:"v2.20", date:"26.12.2026", items:[
     "Kontrollenheten viser nå full løpsutvikling per bil: siste rundetid og beste rundetid (med 🏆 for best av alle) direkte på bil-kortet, og knapp «Alle runder» viser hele rundelisten med rundenummer og tider, nyeste først, med ⭐ på beste runde – likt med live-skjermen"
@@ -1419,7 +1424,7 @@ const HELP_HTML = `
 <h3>10. Live-skjerm på iPad, PC eller smart-TV</h3>
 <p>Som skjerm kan enhver enhet med moderne nettleser brukes: iPad, PC, nettbrett og smart-TV som kan vise vanlige nettsider. På en smart-TV: åpne appens adresse i TV-ens nettleser og tast delingskoden, eller bruk ?se=KODE-adressen direkte (enklest, slipper tastatur).</p>
 <ol>
-  <li>Fanen Løp → «Start deling» → noter koden (f.eks. K7QP).</li>
+  <li>Fanen Løp → «Start deling» → noter koden (fire bokstaver, f.eks. NRSA).</li>
   <li>På iPad: åpne samme adresse, tast koden i «Se live som skjerm» → «Koble til». Skjermen viser tid, rundetelling og beste runde for alle, live.</li>
   <li>Enklest: legg til hjem-skjermen med ?se=KODE bak adressen, da starter skjermen direkte.</li>
 </ol>
@@ -1438,7 +1443,7 @@ const HELP_HTML = `
 <p><b>Løpsutvikling på kontrollen (v2.20):</b> hvert bil-kort viser siste og beste rundetid (🏆 = best av alle biler), og knappen «Alle runder» viser hele rundelisten med rundenummer og tider, nyeste først, med ⭐ på bilens beste runde.</p>
 <p><b>Løpsvisning som på tidtakeren (v2.21):</b> bilene vises i samme rekkefølge som på tidtakeren – den ledende bilen øverst underveis, og vinneren øverst med plasseringer nedover når målet er nådd.</p>
 <p><b>Kamera-følsomhet (v2.21):</b> justeringen ligger i kortet «📷 Kamera-følsomhet på tidtakeren», som åpnes med «Åpne»-knappen. Følsomheten kan sendes til tidtakeren også mens et løp pågår; sonene må fortsatt tegnes på tidtakeren.</p>
-<p><b>Gjenoppkobling (v2.22):</b> hvis forbindelsen til tidtakeren ryker (f.eks. når telefonen sover eller nettet hopper), kobler kontrollenheten seg automatisk til på nytt – og knappen «🔄 Koble til på nytt» gjør det samme med én gang. Du trenger ikke lenger å laste siden på nytt; historikk og oppsett hentes automatisk når forbindelsen er tilbake. Fra v2.28 sender kontrollen også hjerteslag: svarer ikke tidtakeren på en stund, kobles det til på nytt automatisk, og tidtakeren rydder døde forbindelser og gjenoppretter serverforbindelsen sin selv – statusen «tilkoblet» stemmer da alltid på begge enheter. Holder du kontrollenheten i bruk under hele arrangementet, er det likevel lurt å hindre at skjermen låser seg.</p>
+<p><b>Gjenoppkobling (v2.22):</b> hvis forbindelsen til tidtakeren ryker (f.eks. når telefonen sover eller nettet hopper), kobler kontrollenheten seg automatisk til på nytt – og knappen «🔄 Koble til på nytt» gjør det samme med én gang. Du trenger ikke lenger å laste siden på nytt; historikk og oppsett hentes automatisk når forbindelsen er tilbake. Fra v2.28 sender kontrollen også hjerteslag: svarer ikke tidtakeren på en stund, kobles det til på nytt automatisk, og tidtakeren rydder døde forbindelser og gjenoppretter serverforbindelsen sin selv – statusen «tilkoblet» stemmer da alltid på begge enheter. Fra v2.29 rives en fungerende forbindelse heller ikke lenger ned av signalfeil eller gjenoppkoblingsvakter, og et pågående tilkoblingsforsøk får fred i 15 sekunder – forbindelsen ligger da stille og alt fra kontrollenheten (start, modus, oppsett) virker som det skal. Holder du kontrollenheten i bruk under hele arrangementet, er det likevel lurt å hindre at skjermen låser seg.</p>
 <p><b>Oppsett fra kontrollen (v2.12):</b> kortet «⚙️ Oppsett på tidtakeren» viser banenavn, modus, lengde, nedtelling, minimumstid, følsomhet og bilnavn per spor. Endre og trykk «💾 Send oppsett til tidtakeren». Sonene må fortsatt tegnes på tidtakeren, fordi de følger kamerabildet. Oppsett kan ikke sendes mens et løp pågår.</p>
 <p><b>Admin fra kontrollen (v2.13):</b> slett enkeltløp med 🗑-knappen per løp i historikken, slett all historikk eller banerekorder (bekreftelse på kontrollen), og hent sikkerhetskopi ned på kontrollenheten med «⬇ Sikkerhetskopi». Gjenoppretting av en sikkerhetskopi gjøres på tidtakeren, der dataene hører hjemme.</p>
 
@@ -2864,7 +2869,7 @@ function shareStatus(text){
   if(el) el.textContent = text;
 }
 function randomCode(){
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // v2.29: bare bokstaver i koden, ingen tall
   let s = "";
   for(let i=0;i<4;i++) s += chars[Math.floor(Math.random()*chars.length)];
   return s;
@@ -2892,7 +2897,7 @@ function startShare(){
     c.on("open", ()=>{ c._lastSeen = Date.now(); shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); broadcastSetup(); });
     c.on("data", d => {
       c._lastSeen = Date.now(); // v2.28: hjerteslag – forbindelsen lever
-      if(d && d.type==="ping"){ try{ if(c.open) c.send({ type:"pong" }); }catch(e){} return; }
+      if(d && d.type==="ping"){ try{ c.send({ type:"pong" }); }catch(e){} return; } // v2.29: svar alltid på hjerteslag – c.open kan være upålitelig på vertssiden
       handleRemoteCmd(c, d);
     });
     c.on("close", ()=>{
@@ -3142,6 +3147,7 @@ let ctrlSetupData = null;     // oppsett mottatt fra tidtakeren (v2.12)
 // pluss manuell knapp. Gamle Peer-objekter ryddes opp slik at ny tilkobling alltid virker.
 let ctrlCode = null, ctrlPeer = null, ctrlRetryTimer = null, ctrlForsok = 0;
 let ctrlLastData = 0; // v2.28: hjerteslag – når kom sist data fra tidtakeren
+let ctrlJoinAt = 0; // v2.29: når startet det pågående tilkoblingsforsøket
 function ryddCtrlPeer(){
   if(ctrlRetryTimer){ clearTimeout(ctrlRetryTimer); ctrlRetryTimer = null; }
   if(ctrlPeer){ try{ ctrlPeer.destroy(); }catch(e){} ctrlPeer = null; }
@@ -3175,6 +3181,7 @@ function joinControl(code){
   if(!code){ msg("Skriv inn delingskoden fra tidtakingen.", "err"); return; }
   if(!peerLibOK()) return;
   ryddCtrlPeer(); // gammel død forbindelse ryddes før ny tilkobling (v2.22)
+  ctrlJoinAt = Date.now(); // v2.29: merk når forsøket startet, så vaktene ikke avbrytter det
   ctrlCode = code;
   isControl = true;
   document.querySelector(".tabs").style.display = "none";
@@ -3206,6 +3213,12 @@ function joinControl(code){
     });
   });
   cp.on("error", e => {
+    // v2.29: fungerer dataforbindelsen til tidtakeren, skal signalfeil ikke rive den ned
+    if(ctrlConn && ctrlConn.open){
+      const elv = document.getElementById("ctrlStatus");
+      if(elv) elv.textContent = "⚠️ Nettverksfeil (" + ((e && e.type) || "ukjent") + ") – men forbindelsen til tidtakeren lever.";
+      return;
+    }
     const el = document.getElementById("ctrlStatus");
     if(e && e.type==="peer-unavailable"){
       if(el) el.textContent = "Fant ikke tidtakingen (kode " + code + ") ennå. Prøver igjen...";
@@ -3217,13 +3230,13 @@ function joinControl(code){
   });
 }
 // vakt som holder kontrollen i live: sjekker forbindelsen jevnlig og ved oppvåkning av skjermen (v2.22)
-setInterval(()=>{ if(isControl && ctrlCode && (!ctrlConn || !ctrlConn.open)) planleggCtrlRetry(); }, 5000);
+setInterval(()=>{ if(isControl && ctrlCode && (!ctrlConn || !ctrlConn.open) && Date.now() - ctrlJoinAt > 15000) planleggCtrlRetry(); }, 5000); // v2.29: et pågående forsøk får fred i 15 sekunder
 // v2.28: hjerteslag fra kontrollen – kobler til på nytt hvis tidtakeren ikke svarer
 setInterval(()=>{
   if(!isControl || !ctrlCode) return;
   if(!ctrlConn || !ctrlConn.open) return;
-  try{ if(ctrlConn.open) ctrlConn.send({ type:"ping" }); }catch(e){}
-  if(ctrlLastData && Date.now() - ctrlLastData > 25000){
+  try{ ctrlConn.send({ type:"ping" }); }catch(e){ return; } // v2.29: klarer ikke engang å sende – la vaktene rydde
+  if(Date.now() - ctrlJoinAt > 15000 && ctrlLastData && Date.now() - ctrlLastData > 25000){ // v2.29: bare hvis hjerteslagene faktisk er ubesvarte
     const el = document.getElementById("ctrlStatus");
     if(el) el.textContent = "Forbindelsen svarer ikke. Kobler til på nytt...";
     kobleCtrlPaaNytt();
@@ -3231,7 +3244,7 @@ setInterval(()=>{
 }, 8000);
 document.addEventListener("visibilitychange", ()=>{
   if(!document.hidden){
-    if(isControl && ctrlCode && (!ctrlConn || !ctrlConn.open)) kobleCtrlPaaNytt();
+    if(isControl && ctrlCode && (!ctrlConn || !ctrlConn.open) && Date.now() - ctrlJoinAt > 15000) kobleCtrlPaaNytt(); // v2.29: ikke avbryt et pågående forsøk
     // v2.28: tidtakeren som våkner, gjenoppretter serverforbindelsen hvis den rykte
     if(sharePeer && sharePeer.disconnected){ try{ sharePeer.reconnect(); }catch(e){} }
   }
