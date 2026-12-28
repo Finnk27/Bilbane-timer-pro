@@ -904,7 +904,7 @@ function startDetectionLoop(){
         const d = zoneDiff(z, img);
         if(zoneTest){ zoneTest.d[i] = d; }
         const r = state.race;
-        if(r && r.phase==="countdown" && d > state.sens){ falseStart(i); return; }
+        if(r && r.phase==="countdown" && d > state.sens && r.cars[i].aktiv!==false){ falseStart(i); return; } // v3.7: deaktiverte spor gir ikke falskstart
         if(r && r.phase==="running" && !r.cars[i].finished && d > state.sens){
           registerLap(i);
         }
@@ -1101,6 +1101,16 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.8", date:"28.12.2026", items:[
+    "Hvert løp i historikken kan åpnes med knappen «📂 Alle data» – på tidtaker, kontroll og live-skjerm: full resultatoversikt med plass, spor, bil, runder, beste rundetid, løpstid og alle rundetider per bil (beste runde merket med ⭐), og «✖ Lukk» lukker igjen",
+    "Kontrollenheten og live-skjermen viser detaljene fra historikken slik den ligger på tidtakeren (de siste 50 løpene) – ingen egen registrering eller oppsett trengs"
+  ]},
+  { v:"v3.7", date:"28.12.2026", items:[
+    "Spor uten fører og bil deaktiveres i løp, heat og finaler: runder telles ikke der, falskstart utløses ikke, sporet sløyfes fra resultatet, og sone trengs bare for besatte spor – vanlig løp krever minst 2 besatte spor",
+    "Rett til finaler: finalen heter nå A-finale, slik at overskriftene viser «A-finale heat x» som i gruppefinalene",
+    "Etter at alle finalene er kjørt vises ikke lenger de enkelte finaleresultattabellene på skjermene – sluttresultatet viser det samme",
+    "Historikken merker hvert turneringsheat med headingen fra resultat-tabellene (f.eks. «A-finale heat 2»), på tidtaker, kontroll og live-skjerm"
+  ]},
   { v:"v3.6", date:"28.12.2026", items:[
     "Finaleresultat vises per heat: tabellene mellom finalene har overskrift med finalenavn og heatnummer (f.eks. «A-finale heat 2») og viser hvilket spor hver fører kjørte – også etter siste heat i hver finale",
     "Turneringstabellene ligger nå øverst på live-skjermen og kontrollenheten, og tidtakeren bytter automatisk til Turnering-fanen etter hvert heat, slik at sluttresultatet er synlig med en gang",
@@ -1435,7 +1445,7 @@ const HELP_HTML = `
 
 <h3>4. Før løpet</h3>
 <ul>
-  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 må alle spor også ha både fører og bil før et løp kan starte.</li>
+  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 måtte alle spor ha både fører og bil; fra v3.7 deaktiveres tomme spor i stedet – minst 2 spor må være besatt, og de øvrige kjøres ikke og trenger ingen sone.</li>
   <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> «Velg bane / legg inn ny bane». Velges en lagret bane, vises en hake «✓ navn» som bekrefter at dette er gjeldende bane. Nye baner skrives inn i tekstfeltet. Banefoto kan legges til (trykk på fotoet for fullskjerm, bytte eller slette). Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
@@ -1468,7 +1478,7 @@ const HELP_HTML = `
 <p>Rekorder (beste rundetid per bane og per spor) oppdateres automatisk etter ekte løp, ikke i simulatoren og ikke i treningsmodus.</p>
 
 <h3>8. Historikk og CSV</h3>
-<p>Fanen <b>Historikk</b> viser alle løp nyeste først, med vinnertid ved rundebaserte løp; hver bil oppgis med spornummer. «Eksporter samlet CSV» gir én fil med alle løpene (kolonner: løps-ID, dato, bane, klubb, modus, bil, spor, runder, totaltid, beste runde m.m., og en «Turnering»-kolonne viser hvilket kvalifiserings- eller finaleheat hvert løp inngikk i) klar for Excel/Numbers. «Slett all historikk» fjerner alle løpene etter bekreftelse, og spør deretter om banerekordene også skal slettes.</p>
+<p>Fanen <b>Historikk</b> viser alle løp nyeste først, med vinnertid ved rundebaserte løp; hver bil oppgis med spornummer, og turneringsheat er merket med headingen fra resultat-tabellene (f.eks. «A-finale heat 2»). Knappen <b>«📂 Alle data»</b> åpner løpet og viser hele resultatet: plass, spor, bil, runder, beste rundetid, løpstid og alle rundetider per bil, med ⭐ på beste runde – «✖ Lukk» lukker visningen. Detaljvisningen finnes også i historikken på kontrollenheten og live-skjermen. «Eksporter samlet CSV» gir én fil med alle løpene (kolonner: løps-ID, dato, bane, klubb, modus, bil, spor, runder, totaltid, beste runde m.m., og en «Turnering»-kolonne viser hvilket kvalifiserings- eller finaleheat hvert løp inngikk i) klar for Excel/Numbers. «Slett all historikk» fjerner alle løpene etter bekreftelse, og spør deretter om banerekordene også skal slettes.</p>
 
 <h3>9. Sikkerhetskopi, fletting og klubbbruk</h3>
 <p>All data (løp, baner med foto, førere/biler, rekorder og oppsett) ligger på telefonen som kjører løpene. I fanen <b>Historikk</b>:</p>
@@ -1516,7 +1526,7 @@ const HELP_HTML = `
   <li>Velg løpsformat for kvalifiseringen (rundebasert eller tidsbasert) og et eget format for finalene.</li>
   <li>Trykk «Start turnering»: hvert heat startes med knappen «Start heat N». Resultatet registreres automatisk når heatet er ferdig.</li>
   <li>Poeng: 1 poeng per slått fører i heatet. Omgjøringer telles først, deretter best rundetid.</li>
-  <li>Er det like mange eller færre førere enn spor, kjøres finalen med en gang. Ellers fyller de beste fra toppen: A-finale, B-finale osv.</li>
+  <li>Er det like mange eller færre førere enn spor, kjøres A-finalen med én gang. Ellers fyller de beste fra toppen: A-finale, B-finale osv.</li>
   <li>I finalene kjører også alle på hvert spor i rotasjonen; er det færre finalister enn spor, velger du hvilke spor som ikke brukes.</li>
   <li>Blir det bare én fører igjen etter at finalene er fordelt, får denne føreren sisteplassen uten kjøring.</li>
 </ol>
@@ -1527,6 +1537,7 @@ const HELP_HTML = `
 <p><b>Poeng på skjermene (nytt i 3.4):</b> sluttresultatet viser poengene fra finalen, og kolonnene Fører og Lag står rett. Kvalifiseringstabellen, ferdige finaler og sluttresultatet sendes til live-skjermer og kontrollenheter, og poengstillingen vises der også mellom hver finale.</p>
 <p><b>Beste rundetid i finalene (nytt i 3.5):</b> har to førere i samme finale likt poengantall, vinner den med best rundetid i finalen – dette avgjør rangeringen i finaleresultatet og i sluttresultatet. Sluttresultatet har en egen kolonne med hver finalists beste rundetid, og hele tabellen vises på alle skjermer når turneringen er ferdig.</p>
 <p><b>Finaleresultat per heat (nytt i 3.6):</b> etter hvert finaleheat vises en resultattabell med finalenavn og heatnummer i overskriften (f.eks. «A-finale heat 2») og hvilket spor hver fører kjørte – også etter siste heat i hver finale. Turneringstabellene ligger øverst på live-skjermen og kontrollenheten, og tidtakeren bytter automatisk til Turnering-fanen etter hvert heat.</p>
+<p><b>Deaktiverte spor (nytt i 3.7):</b> spor uten fører og bil deaktiveres i løp, heat og finaler – runder telles ikke der, og sporet vises som «Ikke i bruk». Sone trengs bare for besatte spor, og et vanlig løp kan starte når minst 2 spor er besatt. Er det nok spor til alle førerne, kjøres A-finalen direkte, og etter siste finale viser sluttresultatet alt – de enkelte finaleresultattabellene tas da bort fra skjermene. Historikken merker turneringsheat med headingen fra resultat-tabellene (f.eks. «A-finale heat 2»).</p>
 
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
@@ -1688,7 +1699,8 @@ function newRace(){
     phase: "idle",
     startAt: 0, countdownEnd: 0, endAt: 0,
     falseStarts: [],
-    cars: Array.from({length:n},()=>({ laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 })),
+    // v3.7: spor uten fører og bil deaktiveres – det telles ikke runder der
+    cars: Array.from({length:n},(_,i)=>{ const dl = navnDeler((document.getElementById("carName"+i).value)||""); return { aktiv: !!(dl.forer && dl.bil), laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 }; }),
   };
 }
 
@@ -1717,16 +1729,23 @@ function finnDuplikater(){
 }
 function startRace(remote){
   if(!state.camRunning && !state.sim){ msg("Slå på kamera eller aktiver simulator først (fanen Oppsett).", "err"); showTab("setup"); return false; }
-  const zonesOk = state.sim || state.zones.every(z=>z && z.w>0.01 && z.h>0.01);
-  if(!zonesOk){ msg("Tegn sone for hver bil i Oppsett-fanen først.", "err"); showTab("setup"); return false; }
+  const zonesOk = state.sim || state.zones.every((z,i)=>{
+    const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
+    if(!(dl.forer && dl.bil)) return true; // v3.7: deaktiverte spor trenger ingen sone
+    return z && z.w>0.01 && z.h>0.01;
+  });
+  if(!zonesOk){ msg("Tegn sone for hvert besatte spor i Oppsett-fanen først.", "err"); showTab("setup"); return false; }
   // v3.0: turneringsheat setter selv besetningen – duplikat- og bil-kravene gjelder bare vanlige løp
   if(!state.tournamentAktiv){
   // v2.28: samme fører eller bil kan ikke starte i flere spor
-  // v2.30: alle spor må ha både fører og bil før et løp kan starte
+  // v3.7: tomme spor deaktiveres i stedet for å blokkere start – minst 2 spor må være besatt
+  let besatt = 0;
   for(let i=0;i<state.laneCount;i++){
     const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
-    if(!dl.forer || !dl.bil){ msg("Spor "+(i+1)+" mangler "+(dl.forer?"bil":(dl.bil?"fører":"fører og bil"))+" – alle spor må ha både fører og bil før løpet kan starte.", "err"); showTab("setup"); return false; }
+    if(dl.forer && dl.bil) besatt++;
+    else if(dl.forer || dl.bil){ msg("Spor "+(i+1)+" mangler "+(dl.forer?"bil":"fører")+" – fyll ut eller tøm sporet (tomme spor deaktiveres).", "err"); showTab("setup"); return false; }
   }
+  if(besatt < 2){ msg("Minst 2 spor må ha både fører og bil før et vanlig løp kan starte – de øvrige sporene deaktiveres.", "err"); showTab("setup"); return false; }
   const dup = finnDuplikater();
   if(dup){ msg(dup, "err"); showTab("setup"); return false; }
   }
@@ -1903,6 +1922,7 @@ function registerLap(laneIdx){
   if(r && r.phase==="countdown"){ falseStart(laneIdx); return; }
   const t = now();
   const car = r.cars[laneIdx];
+  if(car.aktiv === false) return; // v3.7: deaktiverte spor teller ikke runder
   if(t - car.lastTrig < r.minLap) return;
   car.lastTrig = t;
   const elapsed = t - r.startAt;
@@ -2086,7 +2106,7 @@ function renderLanes(){
         simBar.style.display = "";
         simBar.innerHTML = `<div style="color:#9fb3d1;font-size:.8rem;margin-top:8px;">Simuler passering:</div>
           <div class="row" style="flex-wrap:wrap;">
-          ${r.cars.map((_,j)=>`<button onclick="registerLap(${j})" style="border:2px solid ${LANE_COLORS[j]}; color:${LANE_COLORS[j]}; font-weight:700; border-radius:20px; padding:6px 16px;">● ${j+1}</button>`).join("")}
+          ${r.cars.map((c,j)=>c.aktiv===false?"":`<button onclick="registerLap(${j})" style="border:2px solid ${LANE_COLORS[j]}; color:${LANE_COLORS[j]}; font-weight:700; border-radius:20px; padding:6px 16px;">● ${j+1}</button>`).join("")}
           </div>`;
       }
     } else {
@@ -2116,6 +2136,7 @@ function renderLanes(){
   }
   el.innerHTML = trainTop + order.map(i=>{
     const c = r.cars[i];
+    if(c.aktiv === false){ return `<div class="card lane" style="border-left-color:${LANE_COLORS[i]}; opacity:.45;"><div><b>Spor ${i+1}</b> <span class="pill">Ikke i bruk – deaktivert</span></div></div>`; } // v3.7
     const isWinner = i===winnerIdx;
     const d = durations[i];
     const last = d.length ? d[d.length-1] : null;
@@ -2155,6 +2176,7 @@ function snapshotResult(r, total){
   // tidsløp: spor uten registrerte runder sløyfes fra resultatet og historikken
   const cars = [];
   r.names.forEach((n,i)=>{
+    if(r.cars[i].aktiv===false) return; // v3.7: deaktiverte spor sløyfes
     if(r.mode==="time" && r.cars[i].laps.length===0) return;
     cars.push({
       name: n, lane: i, // spornr, brukes til fargeramme i resultatlisten (v2.21)
@@ -2731,6 +2753,30 @@ function persistHistory(hist){
   return false;
 }
 
+// ---------- Detaljvisning av lagrede løp (v3.8): åpne/lukke rett i historikken ----------
+let histApen = null;      // nøkkelen til løpet som er åpnet på tidtakeren
+let ctrlHistApen = null;   // nøkkelen til løpet som er åpnet på kontrollenheten
+let specHistApen = null;   // nøkkelen til løpet som er åpnet på live-skjermen
+function lopNokkel(r){ return r.id != null ? "id" + r.id : "d" + (r.date || "") + (r.mode || ""); }
+function raceDetaljHTML(r){
+  const cars = placementOrder(r, r.cars || []);
+  const meta = (r.club ? "Klubb: " + esc(r.club) + " · " : "") + (r.mode==="time" ? "Tidsbasert · " + r.amount + " min" : "Rundebasert · " + r.amount + " runder");
+  if(!cars.length) return `<div class="info" style="margin-top:6px;">${meta} · Ingen spor registrerte runder</div>`;
+  const rows = cars.map((c,pi)=>{
+    const d = lapTimes(c.laps);
+    const bestIdx = d.length ? d.indexOf(Math.min(...d)) : -1;
+    const totalMs = c.totalMs != null ? c.totalMs : (r.mode==="laps" && d.length ? lapSumMs(c) : null);
+    const lapsTxt = d.length ? d.map((l,li)=>`${li+1}.${fmtLap(l)}${li===bestIdx ? " ⭐" : ""}`).join(" · ") : "ingen runder";
+    return `<tr${pi===0 ? ' style="background:rgba(37,99,235,.22);"' : ""}><td>${pi+1}</td><td>${c.lane!=null ? "Spor "+(c.lane+1) : "-"}</td><td>${esc(c.name)}</td><td>${c.laps.length}</td><td>${bestIdx>=0 ? fmtLap(d[bestIdx]) + ' <span class="info">(r. ' + (bestIdx+1) + ')</span>' : ""}</td><td>${totalMs!=null ? fmtTime(totalMs) : ""}</td><td>${lapsTxt}</td></tr>`;
+  }).join("");
+  return `<div class="info" style="margin-top:6px;">${meta}</div>
+  <div style="overflow:auto;"><table style="width:100%; border-collapse:collapse; font-size:.85rem; margin-top:4px;">
+  <tr style="text-align:left;"><th>Plass</th><th>Spor</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th><th>Rundetider</th></tr>
+  ${rows}</table></div>`;
+}
+function toggleHistApen(key){ histApen = histApen===key ? null : key; renderHistory(); }
+function toggleCtrlHistApen(key){ ctrlHistApen = ctrlHistApen===key ? null : key; renderCtrlHistory(); }
+function toggleSpecHistApen(key){ specHistApen = specHistApen===key ? null : key; renderSpecHistory(); }
 function renderHistory(){
   const hist = loadHistory();
   const el = document.getElementById("historyList");
@@ -2738,13 +2784,15 @@ function renderHistory(){
   el.innerHTML = hist.slice().reverse().map((r,ri)=>{
     const idx = hist.length-1-ri;
     const cars = placementOrder(r, r.cars);;
+    const key = lopNokkel(r); // v3.8: nøkkel til åpne/lukke-knappen
     if(!cars.length){
       return `<div class="card" style="margin:8px 0;">
         <div class="row" style="justify-content:space-between;">
-          <b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b>
-          <button class="danger" onclick="deleteRace(${idx})">Slett</button>
+          <b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b>${r.turn ? " 🏆 " + esc(r.turn) : ""}
+          <span><button onclick="toggleHistApen('${key}')">${key===histApen ? "✖ Lukk" : "📂 Alle data"}</button> <button class="danger" onclick="deleteRace(${idx})">Slett</button></span>
         </div>
         <div class="info">${r.bane ? "Bane: " + r.bane + " · " : ""}${r.mode==="time"?r.amount+" min":r.amount+" runder"} · Ingen spor registrerte runder</div>
+        ${key===histApen ? raceDetaljHTML(r) : ""}
       </div>`;
     }
     const winner = cars[0];
@@ -2758,10 +2806,11 @@ function renderHistory(){
     }).join(" · ");
     return `<div class="card" style="margin:8px 0;">
       <div class="row" style="justify-content:space-between;">
-        <b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b>
-        <button class="danger" onclick="deleteRace(${idx})">Slett</button>
+        <b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b>${r.turn ? " 🏆 " + esc(r.turn) : ""}
+        <span><button onclick="toggleHistApen('${key}')">${key===histApen ? "✖ Lukk" : "📂 Alle data"}</button> <button class="danger" onclick="deleteRace(${idx})">Slett</button></span>
       </div>
       <div class="info">${r.bane ? "Bane: " + r.bane + " · " : ""}${r.mode==="time"?r.amount+" min":r.amount+" runder"} · ${list}</div>
+      ${key===histApen ? raceDetaljHTML(r) : ""}
     </div>`;
   }).join("");
 }
@@ -3119,9 +3168,9 @@ function startTurnering(){
     // like mange eller flere spor enn førere: finalen kjøres med én gang
     T.fase = "finaler";
     const fspor = spor.slice(0, forere.length);
-    T.finaler = [{ navn:"Finale", forere: forere.slice(), spor: fspor, heatIndex: 0, heatPlassinger: [], heats: lagHeatOppsett(forere, fspor), plasseringer: null }];
+    T.finaler = [{ navn:"A-finale", forere: forere.slice(), spor: fspor, heatIndex: 0, heatPlassinger: [], heats: lagHeatOppsett(forere, fspor), plasseringer: null }];
     T.finIndex = 0;
-    msg("Nok spor til alle førerne – finalen kjøres med én gang.", "ok");
+    msg("Nok spor til alle førerne – A-finalen kjøres med én gang.", "ok");
   } else {
     T.heats = lagHeatOppsett(forere, spor);
     msg("Turneringen er startet: " + T.heats.length + " kvalifiseringsheat.", "ok");
@@ -3398,6 +3447,7 @@ function renderTurnering(){
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger)); // v3.2: poengtabellen blir stående
   }
   if(T.fase==="ferdig"){
+    (T.finaler||[]).forEach(f=>{ html += turnFinHeatTabeller(f); }); // v3.7: heat-tabellene står også når alt er kjørt
     html += turnSluttHTML(); // v3.4: sluttresultat med riktig kolonnerekkefølge og poeng
     html += '<div class="card" style="margin-top:12px;"><div class="row" style="margin-top:10px;"><button class="primary" onclick="nyTurnering()">🏆 Ny turnering</button></div></div>';
     html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
@@ -3425,7 +3475,7 @@ function turnStillingHTML(){
   let h = "";
   if(T.heatPlassinger && T.heatPlassinger.length) h += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
   if(T.fase==="finaler" || T.fase==="ferdig"){
-    (T.finaler||[]).forEach(f=>{ h += turnFinHeatTabeller(f); if(f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankFinale(f.heatPlassinger)); });
+    (T.finaler||[]).forEach(f=>{ h += turnFinHeatTabeller(f); if(T.fase!=="ferdig" && f.heatIndex >= f.heats.length) h += turnTabellHTML(f.navn + " – resultat", rankFinale(f.heatPlassinger)); });
   }
   if(T.fase==="ferdig") h += turnSluttHTML();
   if(!h) return "";
@@ -3664,7 +3714,7 @@ function broadcastPayload(){
     sortLead: state.sortLead === true,
     timeUp: r.timeUp === true,
     countdownMs: r.phase==="countdown" ? Math.max(0, r.countdownEnd - now()) : 0,
-    cars: r.cars.map(c=>({ count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true, lastMs: c.laps.length ? Math.round(c.laps[c.laps.length-1]) : null })),
+    cars: r.cars.map(c=>({ aktiv: c.aktiv!==false, count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true, lastMs: c.laps.length ? Math.round(c.laps[c.laps.length-1]) : null })),
     winnerIdx,
     resultat: (r.phase==="finished" && state.result) ? state.result : null // v2.31: sluttresultatet sendes til kontrollenheten
   };
@@ -3857,10 +3907,10 @@ function renderCtrlHistory(){
     const liste = cars.map(c=> (c===vinner ? `<b>${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${esc(c.name)}: ${c.laps.length} runder 🏆</b>` : `${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${esc(c.name)}: ${c.laps.length}`)).join(" · ");
     return `<div class="card" style="margin:8px 0;">
       <div class="row" style="justify-content:space-between;">
-        <div><b>Løp #${r.id || "-"}</b> · ${new Date(r.date).toLocaleString("nb-NO")}${r.bane ? " · " + esc(r.bane) : ""}</div>
-        <button class="danger" onclick="slettCtrlRace(${r.id})">🗑</button>
+        <span><button onclick="toggleCtrlHistApen('${lopNokkel(r)}')">${lopNokkel(r)===ctrlHistApen ? "✖ Lukk" : "📂 Alle data"}</button> <button class="danger" onclick="slettCtrlRace(${r.id})">🗑</button></span>
       </div>
       <div class="info">${liste || "Ingen runder registrert"}</div>
+      ${lopNokkel(r)===ctrlHistApen ? raceDetaljHTML(r) : ""}
     </div>`;
   }).join("");
 }
@@ -4114,6 +4164,7 @@ function renderControl(d){
     lanesEl.innerHTML = rekke.map(i=>{
       const n = d.names[i];
       const c = d.cars[i] || {};
+      if(c.aktiv===false){ return `<div class="card lane" style="border-left-color:${LANE_COLORS[i] || "#33415c"}; opacity:.45;"><div><b>Spor ${i+1}</b> <span class="pill">Ikke i bruk – deaktivert</span></div></div>`; } // v3.7
       const erVinner = d.phase==="finished" && d.winnerIdx===i;
       const pill = erVinner ? '<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>' : (c.finished ? '<span class="pill">MÅL</span>' : "");
       const flash = ctrlFlashes[i] && (Date.now() - ctrlFlashes[i] < 1200);
@@ -4178,7 +4229,7 @@ function renderSpecHistory(){
   }
   el.innerHTML = specHistoryData.slice().reverse().map(r=>{
     const cars = placementOrder(r, r.cars);;
-    if(!cars.length) return `<div class="card" style="margin:8px 0;"><div><b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b></div><div class="info">Ingen spor registrerte runder</div></div>`;
+    if(!cars.length){ const key = lopNokkel(r); return `<div class="card" style="margin:8px 0;"><div class="row" style="justify-content:space-between;"><div><b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b>${r.turn ? " 🏆 " + esc(r.turn) : ""}</div><button onclick="toggleSpecHistApen('${key}')">${key===specHistApen ? "✖ Lukk" : "📂 Alle data"}</button></div><div class="info">Ingen spor registrerte runder</div>${key===specHistApen ? raceDetaljHTML(r) : ""}</div>`; }
     const winner = cars[0];
     const list = cars.map(c=>{
       const isWinner = c===winner;
@@ -4188,10 +4239,11 @@ function renderSpecHistory(){
         ? `<span style="background:rgba(37,99,235,.35); font-weight:700; border-radius:6px; padding:2px 8px;">${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}🏆 ${c.name}: ${c.laps.length} runder${winnerTime}</span>`
         : `<span>${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${c.name}: ${c.laps.length} runder${sumTxt}</span>`;
     }).join(" · ");
-    return `<div class="card" style="margin:8px 0;">
-      <div><b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b></div>
+    { const key = lopNokkel(r); return `<div class="card" style="margin:8px 0;">
+      <div class="row" style="justify-content:space-between;"><div><b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b>${r.turn ? " 🏆 " + esc(r.turn) : ""}</div><button onclick="toggleSpecHistApen('${key}')">${key===specHistApen ? "✖ Lukk" : "📂 Alle data"}</button></div>
       <div class="info">${r.bane ? "Bane: " + r.bane + " · " : ""}${r.mode==="time"?r.amount+" min":r.amount+" runder"} · ${list}</div>
-    </div>`;
+      ${key===specHistApen ? raceDetaljHTML(r) : ""}
+    </div>`; }
   }).join("");
 }
 
@@ -4249,6 +4301,7 @@ function renderSpectator(d){
   }
   document.getElementById("specLanes").innerHTML = trainTop + specOrder.map(i=>{
     const c = d.cars[i];
+    if(c.aktiv===false){ return `<div class="card lane" style="border-left-color:${LANE_COLORS[i%LANE_COLORS.length]}; opacity:.45;"><div><b>Spor ${i+1}</b> <span class="pill">Ikke i bruk – deaktivert</span></div></div>`; } // v3.7
     const best = c.durations.length ? Math.min(...c.durations) : null;
     const isWinner = i===d.winnerIdx;
     const specFlash = specFlashes[i] && (Date.now() - specFlashes[i]) < 1200;
