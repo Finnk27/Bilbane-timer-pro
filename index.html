@@ -367,6 +367,9 @@
       <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
     </div>
   </div>
+  <div class="card" id="ctrlResultatCard" style="display:none; margin-top:12px;">
+    <div id="ctrlResultat"></div>
+  </div>
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center;">
       <h2 style="margin:0;">🔀 Sporvalg for neste løp</h2>
@@ -1092,6 +1095,9 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.31", date:"28.12.2026", items:[
+    "Sluttresultatet vises nå på kontrollenheten like etter målgang, med samme informasjon og utseende som på tidtakeren: plassering, spor, bil, runder, beste rundetid og løpstid i samme tabell"
+  ]},
   { v:"v2.30", date:"28.12.2026", items:[
     "Hurtigvalg av fører og bil fra biblioteket er nå tilgjengelig også på kontrollenheten, spor for spor – med samme duplikatkontroll som på tidtakeren",
     "Endringer i oppsettet på tidtakeren (fører, bil, modus m.m.) sendes til kontrollenheten med én gang og hvert 10. sekund – ikke lenger lang ventetid",
@@ -1446,6 +1452,7 @@ const HELP_HTML = `
   <li>På kontroll-enheten: åpne samme adresse, tast koden i «Bruk som kontroll-enhet» → «Koble til». Eller legg til hjem-skjermen med <b>?kontroll=KODE</b> bak adressen.</li>
   <li>Kontrollvisningen viser klokke, status og rundetall per bil, live. Knappene: <b>🏁 Start</b> (bruker oppsettet på tidtakeren: modus, lengde, nedtelling og bane), <b>🎯 Mål nå</b>, <b>🏋 Treningsmodus</b>, <b>↺ Nullstill</b> (trening) og <b>✖ Avbryt</b>.</li>
   <li>Tidtakeren bekrefter hver kommando med en statusmelding på kontrollenheten. Kamera, soner, resultater og historikk holdes på tidtakeren.</li>
+  <li>Sluttresultatet vises på kontrollenheten like etter målgang, med samme informasjon og tabell som på tidtakeren: plassering, spor, bil, runder, beste rundetid og løpstid (v2.31).</li>
 </ol>
 <p><b>Pass på:</b> start knappen er deaktivert mens et løp pågår; «Mål nå» virker bare under løp. Flere kontroll-enheter kan være tilkoblet samtidig – de deler samme kode, og alle ser status live.</p>
 <p><b>Alt skjer på alle enheter (v2.10/v2.11):</b> nedtellingstall og -lyd vises på kontrollen og live-skjermene i takt med tidtakeren, og rundelyd, blink og målfanfare spilles der også. Kontrollenheten viser i tillegg lagret historikk (📜) og kan eksportere alle løpene som CSV-fil.</p>
@@ -1871,6 +1878,7 @@ function finishRace(){  const r = state.race;
   hist.push(state.result);
   persistHistory(hist);
   broadcastHistory();
+  broadcastState(true); // v2.31: send sluttresultatet til kontrollenheten med én gang
   // simulerte løp skal ikke gi banerekorder
   if(!state.sim){ try{ oppdaterRekorder(state.result); }catch(e){} }
   document.getElementById("btnStart").disabled = false;
@@ -3098,7 +3106,8 @@ function broadcastPayload(){
     timeUp: r.timeUp === true,
     countdownMs: r.phase==="countdown" ? Math.max(0, r.countdownEnd - now()) : 0,
     cars: r.cars.map(c=>({ count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true, lastMs: c.laps.length ? Math.round(c.laps[c.laps.length-1]) : null })),
-    winnerIdx
+    winnerIdx,
+    resultat: (r.phase==="finished" && state.result) ? state.result : null // v2.31: sluttresultatet sendes til kontrollenheten
   };
 }
 // klubbnavn og logo sendes til skjermene (ved tilkobling og hver gang de endres)
@@ -3161,6 +3170,7 @@ let ctrlFlashes = [];         // blink per spor på kontrollen
 let ctrlLastPhase = "idle";
 let ctrlHistoryData = null;   // historikk mottatt fra tidtakeren (v2.11)
 let ctrlSetupData = null;     // oppsett mottatt fra tidtakeren (v2.12)
+let ctrlResultatData = null;   // v2.31: sluttresultat mottatt fra tidtakeren
 // gjenoppkobling for kontrollenheten (v2.22): automatisk nytt forsøk når forbindelsen ryker,
 // pluss manuell knapp. Gamle Peer-objekter ryddes opp slik at ny tilkobling alltid virker.
 let ctrlCode = null, ctrlPeer = null, ctrlRetryTimer = null, ctrlForsok = 0;
@@ -3442,7 +3452,29 @@ function sendCtrlSetup(){
   try{ ctrlConn.send({ type:"cmd", cmd:"setup", data }); }catch(e){}
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Sender oppsett...";
 }
+// v2.31: sluttresultat på kontrollenheten – samme oppsett, informasjon og tabell som på tidtakeren
+function visCtrlResultat(){
+  const card = document.getElementById("ctrlResultatCard"), el = document.getElementById("ctrlResultat");
+  if(!card || !el) return;
+  const res = ctrlResultatData;
+  if(!res){ card.style.display = "none"; return; }
+  card.style.display = "";
+  if(!res.cars || !res.cars.length){
+    el.innerHTML = `<h2 style="margin-top:0;">Sluttresultat · Løp #${res.id || "-"}</h2>
+      <p class="info">Løp #${res.id || "-"} · Dato: ${new Date(res.date).toLocaleString("nb-NO")}${res.bane ? " · Bane: " + esc(res.bane) : ""}</p>
+      <div class="msg">Ingen spor registrerte runder i dette løpet – ingen resultatliste.</div>`;
+    return;
+  }
+  const rader = byggResultatRader(res);
+  const winner = rader.length ? rader[0].c : null;
+  el.innerHTML = `<h2 style="margin-top:0;">Sluttresultat · Løp #${res.id || "-"}</h2>
+    <p><b>🏆 Vinner: ${esc(winner.name)}</b> med ${winner.laps.length} runder${winner.totalMs!=null ? " på " + fmtTime(winner.totalMs) : ""}</p>
+    <p class="info">Løp #${res.id || "-"} · Dato: ${new Date(res.date).toLocaleString("nb-NO")}${res.bane ? " · Bane: " + esc(res.bane) : ""}${res.club ? " · " + esc(res.club) : ""}</p>
+    <table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Spor</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th></tr>${
+    rader.map((rd,pi)=>`<tr><td style="${radTdStil(rd,'first')}">${pi+1}.</td><td style="${radTdStil(rd,'mid')}">${rd.c.lane!=null?"Spor "+(rd.c.lane+1):"-"}</td><td style="${radTdStil(rd,'mid')}">${esc(rd.c.name)}${rd.isWinner?" 🏆":""}</td><td style="${radTdStil(rd,'mid')}">${rd.lapsCell}</td><td style="${radTdStil(rd,'mid')}" class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td style="${radTdStil(rd,'last')}">${rd.totalCell}</td></tr>`).join("")}</table>`;
+}
 function renderControl(d){
+
   // nedtelling på kontrollen: tall, pip per sekund og GO!-signal (v2.10)
   const clockEl = document.getElementById("ctrlClock");
   if(d.phase==="countdown"){
@@ -3458,6 +3490,14 @@ function renderControl(d){
     (d.cars||[]).forEach((c,i)=>{ if((c.count||0) > (ctrlLastCounts[i]||0)){ ctrlFlashes[i] = Date.now(); try{ lapSound(i); }catch(e){} } });
   }
   if(d.phase==="finished" && ctrlLastPhase!=="finished"){ try{ finishSignal(); }catch(e){} const st = document.getElementById("ctrlStatus"); if(st) st.textContent = "Løpet er ferdig 🏁"; } // v2.30: erstatter «Løpet er startet»-statusen når løpet er avsluttet
+  // v2.31: sluttresultat på kontrollenheten – samme tabell som på tidtakeren
+  if(d.resultat) ctrlResultatData = d.resultat;
+  const resCard = document.getElementById("ctrlResultatCard");
+  if(resCard){
+    if(d.phase==="countdown" || d.phase==="running"){ resCard.style.display = "none"; }
+    else if(ctrlResultatData){ visCtrlResultat(); }
+  }
+
   ctrlLastPhase = d.phase;
   ctrlLastCounts = (d.cars||[]).map(c=>c.count||0);
   const info = document.getElementById("ctrlInfo");
