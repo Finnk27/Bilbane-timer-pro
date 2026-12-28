@@ -25,7 +25,7 @@
   #printSheet { display:none; }
   @media print {
     body { background:#fff !important; color:#111 !important; padding:0 !important; }
-    .tabs, #viewSetup, #viewRace, #viewResults, #viewHistory, #viewSpectator, #viewControl, #helpView, video, canvas, button, input, select { display:none !important; }
+    .tabs, #viewSetup, #viewRace, #viewResults, #viewHistory, #viewTurnering, #viewSpectator, #viewControl, #helpView, video, canvas, button, input, select { display:none !important; }
     #printSheet { display:block !important; }
   }
   input[type=number] { width:110px; }
@@ -59,6 +59,7 @@
   <button id="tabRace" onclick="showTab('race')">Løp</button>
   <button id="tabResults" onclick="showTab('results')">Resultater</button>
   <button id="tabHistory" onclick="showTab('history')">Historikk</button>
+  <button id="tabTurnering" onclick="showTab('turnering')">🏆 Turnering</button>
 </div>
 
 <div id="viewSetup">
@@ -433,6 +434,9 @@
   <p class="info" style="margin-top:10px;">Kontrollenheten styrer løpene på tidtakeren: Start bruker oppsettet som står der (modus, lengde, nedtelling, bane). Kamera, soner og lagring holdes på tidtakeren.</p>
 </div>
 
+<div id="viewTurnering" style="display:none;">
+  <div id="turnInnhold"></div>
+</div>
 <div id="printSheet"></div>
 
 <div id="fotoView" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:60; align-items:center; justify-content:center; flex-direction:column; padding:20px;" onclick="if(event.target===this) closeFotoView()">
@@ -1095,6 +1099,14 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.0", date:"28.12.2026", items:[
+    "Ny hovedversjon: 🏆 Turneringsmodus – kvalifisering der alle førere kjører én gang på hvert spor, og finaler med samme rotasjon",
+    "Banene har nå antall spor lagret på seg (vises og redigeres i turneringsoppsettet), og det er basis for hvordan turneringen settes opp",
+    "Utilgjengelige spor (bane feil) kan krysses av, og turneringen bruker bare de aktive sporene",
+    "Eget løpsformat for kvalifiseringen (rundebasert eller tidsbasert) og et annet for finalene",
+    "Like mange eller flere spor enn førere: finalen kjøres med én gang; finaler har minst 2 førere, og en enkelt fører som blir igjen får sisteplassen",
+    "Poeng per heat: 1 poeng per slått fører – tabellen viser poeng, seire og beste runde, og sluttresultatet settes sammen av finalene"
+  ]},
   { v:"v2.32", date:"28.12.2026", items:[
     "Modusbytte på kontrollenheten virker nå: lengdefeltet skifter mellom min og runder med fornuftig standardverdi, og endringer blir ikke overskrevet av tidtakerens synk før de er sendt og bekreftet"
   ]},
@@ -1466,6 +1478,19 @@ const HELP_HTML = `
 <p><b>Oppsett fra kontrollen (v2.12):</b> kortet «⚙️ Oppsett på tidtakeren» viser banenavn, modus, lengde, nedtelling, minimumstid, følsomhet og bilnavn per spor. Endre og trykk «💾 Send oppsett til tidtakeren». Sonene må fortsatt tegnes på tidtakeren, fordi de følger kamerabildet. Oppsett kan ikke sendes mens et løp pågår.</p>
 <p><b>Admin fra kontrollen (v2.13):</b> slett enkeltløp med 🗑-knappen per løp i historikken, slett all historikk eller banerekorder (bekreftelse på kontrollen), og hent sikkerhetskopi ned på kontrollenheten med «⬇ Sikkerhetskopi». Gjenoppretting av en sikkerhetskopi gjøres på tidtakeren, der dataene hører hjemme.</p>
 
+<h3>10c. Turnering: kvalifisering og finaler (nytt i 3.0)</h3>
+<p>Turneringsfanen setter opp en hel turnering: alle førere kjører ÉN gang på hvert spor i kvalifiseringen, og de beste går videre til finalene.</p>
+<ol>
+  <li>Velg bane (banens sporantall hentes fra banen), velg hvilke spor som skal være med, og huk av førere og biler.</li>
+  <li>Velg løpsformat for kvalifiseringen (rundebasert eller tidsbasert) og et eget format for finalene.</li>
+  <li>Trykk «Start turnering»: hvert heat startes med knappen «Start heat N». Resultatet registreres automatisk når heatet er ferdig.</li>
+  <li>Poeng: 1 poeng per slått fører i heatet. Omgjøringer telles først, deretter best rundetid.</li>
+  <li>Er det like mange eller færre førere enn spor, kjøres finalen med en gang. Ellers fyller de beste fra toppen: A-finale, B-finale osv.</li>
+  <li>I finalene kjører også alle på hvert spor i rotasjonen; er det færre finalister enn spor, velger du hvilke spor som ikke brukes.</li>
+  <li>Blir det bare én fører igjen etter at finalene er fordelt, får denne føreren sisteplassen uten kjøring.</li>
+</ol>
+<p><b>Underveis:</b> tabellen viser poeng og plasseringer etter hvert heat. En turnering kan gjenopptas etter app-omstart, avsluttes eller kanselleres. Turneringsdata lagres på tidtakerenheten.</p>
+
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
 
@@ -1657,6 +1682,8 @@ function startRace(remote){
   if(!state.camRunning && !state.sim){ msg("Slå på kamera eller aktiver simulator først (fanen Oppsett).", "err"); showTab("setup"); return false; }
   const zonesOk = state.sim || state.zones.every(z=>z && z.w>0.01 && z.h>0.01);
   if(!zonesOk){ msg("Tegn sone for hver bil i Oppsett-fanen først.", "err"); showTab("setup"); return false; }
+  // v3.0: turneringsheat setter selv besetningen – duplikat- og bil-kravene gjelder bare vanlige løp
+  if(!state.tournamentAktiv){
   // v2.28: samme fører eller bil kan ikke starte i flere spor
   // v2.30: alle spor må ha både fører og bil før et løp kan starte
   for(let i=0;i<state.laneCount;i++){
@@ -1665,6 +1692,7 @@ function startRace(remote){
   }
   const dup = finnDuplikater();
   if(dup){ msg(dup, "err"); showTab("setup"); return false; }
+  }
   // spør om banenavnet skal endres (default er banen fra forrige løp); hopp over ved fjernstart
   const baneInput = document.getElementById("baneName");
   const cur = (baneInput.value || "").trim();
@@ -1876,6 +1904,8 @@ function finishRace(){  const r = state.race;
   broadcastState(true);
   msg("Løpet er ferdig! 🏁", "ok");
   state.result = snapshotResult(r, total);
+  // v3.0: ferdigkjørt turneringsheat registreres i turneringen
+  if(state.tournamentAktiv){ try{ registrerTurneringResultat(state.result); }catch(e){} }
   // lagres automatisk, overlever app-omstart (permanent via Safari-adresse)
   const hist = loadHistory();
   hist.push(state.result);
@@ -2389,7 +2419,8 @@ function saveRecs(r){ memRecs = r; if(storageOK()) saveJSON(REC_KEY, r); }
 function registrerBane(navn){
   if(!navn) return;
   const b = loadBaner();
-  if(!b.some(x=>x.navn===navn)){ b.push({navn, foto:null}); b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); saveBaner(b); }
+  if(!b.some(x=>x.navn===navn)){ b.push({navn, foto:null, spor: state.laneCount}); // v3.0: antall spor i banen lagres på banen
+  b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); saveBaner(b); }
   renderBaneUI();
 }
 function baneVelg(){
@@ -2875,16 +2906,346 @@ function importAllData(inp){
 // ---------- Faner ----------
 function showTab(t){
   state.tab = t;
-  ["setup","race","results","history"].forEach(v=>{
+  ["setup","race","results","history","turnering"].forEach(v=>{
     document.getElementById("view"+v.charAt(0).toUpperCase()+v.slice(1)).style.display = v===t ? "block" : "none";
     document.getElementById("tab"+v.charAt(0).toUpperCase()+v.slice(1)).classList.toggle("active", v===t);
   });
   if(t==="race"){ renderLanes(); document.getElementById("raceInfo").textContent = state.race ? raceInfoText() : "Ingen løp startet"; }
   if(t==="results") renderResultSummary();
   if(t==="history") renderHistory();
+  if(t==="turnering") renderTurnering();
+}
+
+// ---------- Turneringsmodus (v3.0): kvalifisering med sporrotasjon og finaler ----------
+const TURN_KEY = "bilbane_turnering";
+let T = null;              // aktiv turnering
+let turnSetup = null;      // midlertidige valg i oppsettsfasen
+
+function lastTurn(){ return loadJSON(TURN_KEY, null); }
+function lagreTurn(){ if(T) saveJSON(TURN_KEY, T); }
+function gjenopptaTurnering(){ T = lastTurn(); state.tournamentAktiv = !!(T && T.fase!=="ferdig"); renderTurnering(); }
+function nyTurnering(){ T = null; state.tournamentAktiv = false; turnSetup = null; renderTurnering(); }
+function avsluttTurnering(){
+  if(!T) return;
+  if(!confirm("Avslutte turneringen? Heatresultatene ligger fortsatt i historikken.")) return;
+  T = null; state.tournamentAktiv = false;
+  try{ localStorage.removeItem(TURN_KEY); }catch(e){}
+  renderTurnering();
+}
+
+// ren planlegger: N førere på L spor – N heat, og hver fører kjører hvert spor nøyaktig én gang (v3.0)
+function lagHeatOppsett(forere, spor){
+  const N = forere.length, L = spor.length, heats = [];
+  for(let h=0; h<N; h++){
+    const lanes = [];
+    for(let i=0; i<L; i++) lanes.push({ spor: spor[i], forer: forere[(h+i)%N] });
+    heats.push(lanes);
+  }
+  return heats;
+}
+
+// plassering i ett heat: 1 poeng per slått fører; beste runde tas med som tiebreak (v3.0)
+function heatPlasseringer(res, tildelt){
+  const cars = tildelt.map(t=>{
+    const c = (res.cars||[]).find(x=>x.lane===t.spor);
+    return { forer: t.forer, c: c || { name:t.forer, lane:t.spor, laps:[], totalMs:null } };
+  });
+  const ranked = placementOrder(res, cars.map(x=>x.c));
+  return cars.map(x=>{
+    const plass = ranked.indexOf(x.c) + 1;
+    const d = lapTimes(x.c.laps||[]);
+    return { forer: x.forer, plass, poeng: cars.length - plass, bestMs: d.length ? Math.min(...d) : null };
+  }).sort((a,b)=>a.plass-b.plass);
+}
+
+// samlet rangering: poeng, deretter seire, deretter beste runde (v3.0)
+function rankAggregert(plassinger){
+  const agg = {};
+  (plassinger||[]).forEach(rad=>rad.forEach(p=>{
+    const a = agg[p.forer] = agg[p.forer] || { forer:p.forer, poeng:0, seire:0, bestMs:null, kjort:0 };
+    a.poeng += p.poeng; a.kjort++;
+    if(p.plass===1) a.seire++;
+    if(p.bestMs!=null && (a.bestMs==null || p.bestMs<a.bestMs)) a.bestMs = p.bestMs;
+  }));
+  return Object.values(agg).sort((a,b)=> b.poeng-a.poeng || b.seire-a.seire ||
+    ((a.bestMs==null?Infinity:a.bestMs)-(b.bestMs==null?Infinity:b.bestMs)) || a.forer.localeCompare(b.forer,"nb"));
+}
+
+// oppsettsvalgene i oppsettsfasen (v3.0)
+function turnStandardSetup(){
+  const bane = (document.getElementById("baneName").value||"").trim();
+  const t = loadBaner().find(x=>x.navn===bane);
+  const banespor = Math.min(4, Math.max(1, (t && t.spor) ? t.spor : state.laneCount));
+  return {
+    bane, banespor,
+    forere: new Set(),
+    spor: new Set([...Array(banespor).keys()]),
+    kval: { mode:"laps", amount:10 },
+    fin:  { mode:"time", amount:5 }
+  };
+}
+function turnVelgBane(v){
+  if(!turnSetup) turnSetup = turnStandardSetup();
+  turnSetup.bane = v;
+  const t = loadBaner().find(x=>x.navn===v);
+  turnSetup.banespor = Math.min(4, Math.max(1, (t && t.spor) ? t.spor : state.laneCount));
+  turnSetup.spor = new Set([...Array(turnSetup.banespor).keys()]);
+  renderTurnering();
+}
+function turnSetSporAntall(v){
+  if(!turnSetup) return;
+  turnSetup.banespor = Math.min(4, Math.max(1, +v||4));
+  turnSetup.spor = new Set([...Array(turnSetup.banespor).keys()]);
+  renderTurnering();
+}
+function turnToggleSpor(i){ if(!turnSetup) return; if(turnSetup.spor.has(i)) turnSetup.spor.delete(i); else turnSetup.spor.add(i); renderTurnering(); }
+function turnToggleForer(n){ if(!turnSetup) return; if(turnSetup.forere.has(n)) turnSetup.forere.delete(n); else turnSetup.forere.add(n); renderTurnering(); }
+function turnToggleForerIx(i){ const f = loadBib().forere[i]; if(f) turnToggleForer(f.navn); } // v3.0: navnløs indeks fra biblioteket
+function turnSetFormat(fase, felt, v){
+  if(!turnSetup) return;
+  if(felt==="mode") turnSetup[fase].mode = (v==="time" ? "time" : "laps");
+  else turnSetup[fase].amount = Math.max(1, Math.floor(+v||1));
+  renderTurnering();
+}
+
+// start turneringen: kvalifisering med rotasjon, eller rett til finale hvis det er nok spor (v3.0)
+function startTurnering(){
+  const s = turnSetup;
+  if(!s) return;
+  const forere = [...s.forere];
+  const spor = [...s.spor].sort((a,b)=>a-b);
+  if(forere.length < 2){ msg("Velg minst 2 førere til turneringen.", "err"); return; }
+  if(!spor.length){ msg("Velg minst ett spor som skal brukes.", "err"); return; }
+  const baner = loadBaner();
+  const t = baner.find(x=>x.navn===s.bane);
+  if(t){ t.spor = s.banespor; saveBaner(baner); } // sporantallet lagres på banen
+  if(state.laneCount !== s.banespor){ const lc = document.getElementById("laneCount"); if(lc) lc.value = s.banespor; setLaneCount(s.banespor); }
+  T = {
+    bane: s.bane || "", banespor: s.banespor,
+    forere, aktiveSpor: spor,
+    kvalFormat: { mode:s.kval.mode, amount:s.kval.amount },
+    finFormat:  { mode:s.fin.mode, amount:s.fin.amount },
+    fase: "kval", heatIndex: 0, heats: [], heatPlassinger: [],
+    finaler: [], finIndex: 0, restForer: null, slutt: null
+  };
+  if(spor.length >= forere.length){
+    // like mange eller flere spor enn førere: finalen kjøres med én gang
+    T.fase = "finaler";
+    const fspor = spor.slice(0, forere.length);
+    T.finaler = [{ navn:"Finale", forere: forere.slice(), spor: fspor, heatIndex: 0, heatPlassinger: [], heats: lagHeatOppsett(forere, fspor), plasseringer: null }];
+    T.finIndex = 0;
+    msg("Nok spor til alle førerne – finalen kjøres med én gang.", "ok");
+  } else {
+    T.heats = lagHeatOppsett(forere, spor);
+    msg("Turneringen er startet: " + T.heats.length + " kvalifiseringsheat.", "ok");
+  }
+  state.tournamentAktiv = true;
+  lagreTurn();
+  renderTurnering();
+}
+
+// start neste heat: besetningen settes automatisk på riktige spor (v3.0)
+function startNesteTurnHeat(){
+  if(!T) return;
+  let heat = null, fmt = null, navn = "";
+  if(T.fase==="kval"){
+    if(T.heatIndex >= T.heats.length) return;
+    heat = T.heats[T.heatIndex]; fmt = T.kvalFormat; navn = "Kvalifisering heat " + (T.heatIndex+1);
+  } else if(T.fase==="finaler"){
+    const f = T.finaler[T.finIndex];
+    if(!f || f.heatIndex >= f.heats.length) return;
+    heat = f.heats[f.heatIndex]; fmt = T.finFormat; navn = f.navn + " heat " + (f.heatIndex+1);
+  } else return;
+  for(let i=0;i<state.laneCount;i++){ const el = document.getElementById("carName"+i); if(el) el.value = ""; }
+  heat.forEach(x=>{ const el = document.getElementById("carName"+x.spor); if(el) el.value = x.forer; });
+  const baneInput = document.getElementById("baneName"); if(baneInput && T.bane) baneInput.value = T.bane;
+  const modeEl = document.getElementById("mode"); if(modeEl) modeEl.value = fmt.mode;
+  const amtEl = document.getElementById("raceAmount"); if(amtEl) amtEl.value = fmt.amount;
+  try{ oppdaterStartModusTxt(); }catch(e){}
+  state.tournamentAktiv = true;
+  showTab("race");
+  if(!startRace(true)){
+    state.tournamentAktiv = false;
+    msg(navn + " kunne ikke starte – sjekk kamera og soner for sporene som brukes.", "err");
+    showTab("turnering");
+  }
+}
+
+// resultatet av et ferdig heat registreres i turneringen (v3.0)
+function registrerTurneringResultat(res){
+  if(!T) return;
+  if(T.fase==="kval"){
+    const heat = T.heats[T.heatIndex];
+    if(!heat) return;
+    T.heatPlassinger.push(heatPlasseringer(res, heat.map(x=>({forer:x.forer, spor:x.spor}))));
+    T.heatIndex++;
+    if(T.heatIndex >= T.heats.length) lagTurnFinaler();
+  } else if(T.fase==="finaler"){
+    const f = T.finaler[T.finIndex];
+    if(f && f.heatIndex < f.heats.length){
+      const heat = f.heats[f.heatIndex];
+      f.heatPlassinger.push(heatPlasseringer(res, heat.map(x=>({forer:x.forer, spor:x.spor}))));
+      f.heatIndex++;
+      if(f.heatIndex >= f.heats.length){
+        f.plasseringer = rankAggregert(f.heatPlassinger).map(x=>x.forer);
+        T.finIndex++;
+        if(T.finIndex >= T.finaler.length) byggTurnSlutt();
+      }
+    }
+  }
+  state.tournamentAktiv = !!(T && T.fase!=="ferdig");
+  lagreTurn();
+  renderTurnering();
+}
+
+// finalene fylles ovenfra og ned: A-finale = de beste fra kvalifiseringen (v3.0)
+function lagTurnFinaler(){
+  const rank = rankAggregert(T.heatPlassinger).map(x=>x.forer);
+  const L = T.aktiveSpor.length;
+  const grupper = [];
+  for(let i=0; i<rank.length; i+=L) grupper.push(rank.slice(i, i+L));
+  T.restForer = null;
+  if(grupper.length && grupper[grupper.length-1].length===1){
+    T.restForer = grupper.pop()[0]; // én enkelt fører blir sisteplassen
+  }
+  T.finaler = grupper.map((grp, idx)=>{
+    const spor = grp.length >= L ? T.aktiveSpor.slice() : T.aktiveSpor.slice(0, grp.length);
+    return { navn: String.fromCharCode(65+idx)+"-finale", forere: grp, spor, heatIndex: 0, heatPlassinger: [], heats: lagHeatOppsett(grp, spor), plasseringer: null };
+  });
+  T.finIndex = 0;
+  T.fase = "finaler";
+}
+
+// sluttresultatet: finalene stables i rekkefølge, eventuell enkeltfører til slutt (v3.0)
+function byggTurnSlutt(){
+  T.slutt = [];
+  T.finaler.forEach(f=>{ (f.plasseringer || f.forere.slice()).forEach(n=>T.slutt.push({ navn:n, kilde:f.navn })); });
+  if(T.restForer) T.slutt.push({ navn:T.restForer, kilde:"sisteplass uten finale" });
+  T.fase = "ferdig";
+  state.tournamentAktiv = false;
+  msg("Turneringen er ferdig – sluttresultatet ligger i Turnering-fanen.", "ok");
+}
+
+// sporvalg for en finale: like mange spor som førere; nytt spor bytter ut det siste valgte (v3.0)
+function turnSetFinSpor(fi, si){
+  if(!T || !T.finaler[fi]) return;
+  const f = T.finaler[fi];
+  if(f.heatIndex > 0){ msg("Finalen er i gang – sporet kan ikke endres nå.", "err"); return; }
+  const ant = f.forere.length;
+  if(f.spor.includes(si)){
+    if(f.spor.length <= ant){ msg(f.navn + " bruker like mange spor som det er førere – velg et nytt spor først, så byttes det siste ut.", "err"); return; }
+    f.spor = f.spor.filter(x=>x!==si);
+  } else {
+    if(f.spor.length >= ant){ const ut = f.spor.pop(); msg("Spor " + (ut+1) + " byttes ut med spor " + (si+1) + " i " + f.navn + ".", "ok"); }
+    f.spor.push(si);
+  }
+  f.spor.sort((a,b)=>a-b);
+  f.heats = lagHeatOppsett(f.forere, f.spor);
+  lagreTurn();
+  renderTurnering();
+}
+
+// tabellhtml for poengtabeller (v3.0)
+function turnTabellHTML(tittel, rader){
+  if(!rader || !rader.length) return "";
+  return '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">' + esc(tittel) + '</h2>' +
+    '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th><th>Poeng</th><th>Seire</th><th>Beste runde</th></tr>' +
+    rader.map((x,i)=>'<tr><td style="background:'+(i===0?'rgba(37,99,235,.25); font-weight:700;':'#33415c1a;')+' border:2px solid #33415c; border-radius:10px 0 0 10px;">'+(i+1)+'.</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;">'+esc(x.forer)+'</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;"><b>'+x.poeng+'</b></td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c;">'+(x.seire||0)+'</td>' +
+      '<td style="background:#33415c1a; border:2px solid #33415c; border-radius:0 10px 10px 0;">'+(x.bestMs!=null?fmtLap(x.bestMs):"-")+'</td></tr>').join("") +
+    '</table></div>';
+}
+
+// turneringsfanen: oppsett, kvalifisering, finaler og sluttresultat (v3.0)
+function renderTurnering(){
+  const el = document.getElementById("turnInnhold");
+  if(!el) return;
+  if(!T){
+    if(!turnSetup) turnSetup = turnStandardSetup();
+    const s = turnSetup;
+    const baner = loadBaner();
+    const bib = loadBib();
+    const plan = s.forere.size < 2 ? "velg minst 2 førere" :
+      (s.spor.size >= s.forere.size ? "rett til finale (" + s.forere.size + " førere)" : s.forere.size + " kvalifiseringsheat");
+    el.innerHTML = '<div class="card"><h2 style="margin-top:0;">🏆 Ny turnering</h2>' +
+      '<div class="row" style="flex-wrap:wrap;"><label style="margin:0;">Bane:</label>' +
+      '<select id="turnBane" onchange="turnVelgBane(this.value)"><option value="">Velg bane…</option>' +
+      baner.map(b=>'<option value="'+esc(b.navn)+'"'+(b.navn===s.bane?" selected":"")+'>'+esc(b.navn)+'</option>').join("") + '</select>' +
+      '<label style="margin:0;">Spor i banen:</label>' +
+      '<input type="number" min="1" max="4" value="'+s.banespor+'" style="width:60px;" onchange="turnSetSporAntall(this.value)" /></div>' +
+      '<div style="margin-top:8px;"><b>Aktive spor:</b> ' +
+      [...Array(s.banespor).keys()].map(i=>'<label style="margin-right:10px;"><input type="checkbox" '+(s.spor.has(i)?"checked":"")+' onchange="turnToggleSpor('+i+')" /> Spor '+(i+1)+'</label>').join("") +
+      ' <span class="info">Kryss AV for spor som er utilgjengelige (bane feil).</span></div>' +
+      '<div style="margin-top:8px;"><b>Førere ('+s.forere.size+'):</b> ' +
+      (bib.forere.map((f,fi)=>'<label style="display:inline-block; margin:2px 8px 2px 0;"><input type="checkbox" '+(s.forere.has(f.navn)?"checked":"")+' onchange="turnToggleForerIx('+fi+')" /> '+esc(f.navn)+'</label>').join("") ||
+        '<span class="info">Legg inn førere i biblioteket i Oppsett-fanen først.</span>') + '</div>' +
+      '<div class="row" style="margin-top:8px;"><label style="margin:0;">Kvalifisering:</label>' +
+      '<select onchange="turnSetFormat(\'kval\',\'mode\',this.value)"><option value="laps"'+(s.kval.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.kval.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
+      '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>' +
+      '<div class="row" style="margin-top:6px;"><label style="margin:0;">Finaler:</label>' +
+      '<select onchange="turnSetFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(s.fin.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.fin.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
+      '<input type="number" min="1" value="'+s.fin.amount+'" style="width:70px;" onchange="turnSetFormat(\'fin\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>' +
+      '<p class="info">Plan: '+esc(plan)+'. Kvalifisering: alle førere kjører hvert spor én gang. Finalene kjøres også med rotasjon, og en finale har minst 2 førere. Blir bare én fører igjen etter at finalene er fordelt, blir dette sisteplassen.</p>' +
+      '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startTurnering()">🏁 Start turnering</button></div></div>' +
+      (lastTurn() ? '<div class="card" style="margin-top:12px;"><b>Uavsluttet turnering funnet.</b> <button onclick="gjenopptaTurnering()">Gjenoppta turnering</button></div>' : "");
+    return;
+  }
+  let html = '<div class="card"><div class="row" style="justify-content:space-between; align-items:center;">' +
+    '<h2 style="margin:0;">🏆 ' + esc(T.bane || "Turnering") + '</h2>' +
+    '<span class="pill">' + (T.fase==="kval" ? "Kvalifisering" : T.fase==="finaler" ? "Finaler" : "Ferdig") + '</span></div>' +
+    '<p class="info">' + T.forere.length + ' førere · ' + T.aktiveSpor.length + ' spor · kvalifisering: ' +
+    (T.kvalFormat.mode==="laps" ? T.kvalFormat.amount + " runder" : T.kvalFormat.amount + " min") +
+    ' · finaler: ' + (T.finFormat.mode==="laps" ? T.finFormat.amount + " runder" : T.finFormat.amount + " min") + '</p>' +
+    '<button class="danger" onclick="avsluttTurnering()">🗑 Avslutt turnering</button></div>';
+  if(T.fase==="kval"){
+    const heat = T.heats[T.heatIndex];
+    html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Heat ' + (T.heatIndex+1) + ' av ' + T.heats.length + '</h2>';
+    if(heat){
+      html += heat.map(x=>'<div class="row"><span style="color:'+(LANE_COLORS[x.spor]||"#33415c")+';">●</span> Spor '+(x.spor+1)+': <b>'+esc(x.forer)+'</b></div>').join("");
+      html += '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startNesteTurnHeat()">🏁 Start heat '+(T.heatIndex+1)+'</button></div>';
+    }
+    html += '</div>';
+    html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
+  }
+  if(T.fase==="finaler"){
+    T.finaler.forEach((f, fi)=>{
+      const ferdig = f.heatIndex >= f.heats.length;
+      html += '<div class="card" style="margin-top:12px;"><div class="row" style="justify-content:space-between; align-items:center;">' +
+        '<h2 style="margin:0;">' + esc(f.navn) + (ferdig ? " ✅" : "") + '</h2>' +
+        '<span class="info" style="margin:0;">' + f.heatIndex + ' av ' + f.heats.length + ' heat</span></div>' +
+        '<p class="info" style="margin:4px 0;">' + f.forere.map(esc).join(" · ") + '</p>';
+      if(!ferdig && f.heatIndex===0 && T.aktiveSpor.length > f.forere.length){
+        html += '<div style="margin-top:6px;"><b>Spor i rotasjonen ('+f.forere.length+'):</b> ' +
+          T.aktiveSpor.map(si=>'<label style="margin-right:8px;"><input type="checkbox" '+(f.spor.includes(si)?"checked":"")+' onchange="turnSetFinSpor('+fi+','+si+')" /> Spor '+(si+1)+'</label>').join("") +
+          ' <span class="info">Finalen bruker like mange spor som det er førere – et nytt spor bytter ut det siste valgte.</span></div>';
+      }
+      if(!ferdig){
+        const heat = f.heats[f.heatIndex];
+        html += '<div style="margin-top:6px;">Heat '+(f.heatIndex+1)+': ' + heat.map(x=>'<span class="pill" style="margin:2px;"><span style="color:'+(LANE_COLORS[x.spor]||"#33415c")+';">●</span> Spor '+(x.spor+1)+' · '+esc(x.forer)+'</span>').join(" ") + '</div>';
+        if(T.finIndex===fi) html += '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startNesteTurnHeat()">🏁 Start '+esc(f.navn)+' heat '+(f.heatIndex+1)+'</button></div>';
+        else html += '<p class="info">Venter – kjør finalene i rekkefølge.</p>';
+      } else {
+        html += turnTabellHTML(f.navn + " – resultat", rankAggregert(f.heatPlassinger));
+      }
+      html += '</div>';
+    });
+    if(T.restForer) html += '<div class="card" style="margin-top:12px;"><b>'+esc(T.restForer)+'</b> blir sisteplassen – én fører ble igjen etter at finalene ble fordelt, og det kjøres ingen finale med bare én fører.</div>';
+  }
+  if(T.fase==="ferdig"){
+    html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">🏆 Sluttresultat</h2>' +
+      '<table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Fører</th></tr>' +
+      (T.slutt||[]).map((x,i)=>'<tr><td style="background:'+(i===0?'rgba(37,99,235,.25); font-weight:700;':'#33415c1a;')+' border:2px solid #33415c; border-radius:10px 0 0 10px;">'+(i+1)+'.</td>' +
+        '<td style="background:'+(i===0?'rgba(37,99,235,.25);':'#33415c1a;')+' border:2px solid #33415c; border-radius:0 10px 10px 0;">'+esc(x.navn)+(i===0?' 🏆':'')+' <span class="info">('+esc(x.kilde||'')+')</span></td></tr>').join("") +
+      '</table><div class="row" style="margin-top:10px;"><button class="primary" onclick="nyTurnering()">🏆 Ny turnering</button></div></div>';
+    html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
+  }
+  el.innerHTML = html;
 }
 
 // ---------- Live deling til en annen enhet (WebRTC via PeerJS) ----------
+
 let sharePeer = null;
 let shareConns = [];
 let shareCode = null;
@@ -3148,7 +3509,7 @@ function joinSpectator(code){
   if(!peerLibOK()) return;
   isSpectator = true;
   document.querySelector(".tabs").style.display = "none";
-  ["viewSetup","viewRace","viewResults","viewHistory"].forEach(id=>document.getElementById(id).style.display="none");
+  ["viewSetup","viewRace","viewResults","viewHistory","viewTurnering"].forEach(id=>document.getElementById(id).style.display="none");
   document.getElementById("viewSpectator").style.display = "block";
   document.getElementById("specCodePill").textContent = "Kode " + code;
   const sp = new Peer(null, { debug: 0 });
@@ -3216,7 +3577,7 @@ function joinControl(code){
   ctrlCode = code;
   isControl = true;
   document.querySelector(".tabs").style.display = "none";
-  ["viewSetup","viewRace","viewResults","viewHistory","viewSpectator"].forEach(id=>document.getElementById(id).style.display="none");
+  ["viewSetup","viewRace","viewResults","viewHistory","viewSpectator","viewTurnering"].forEach(id=>document.getElementById(id).style.display="none");
   document.getElementById("viewControl").style.display = "block";
   document.getElementById("ctrlCodePill").textContent = "Kode " + code;
   document.getElementById("ctrlStatus").textContent = "Kobler til tidtakingen...";
