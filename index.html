@@ -1090,6 +1090,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.28", date:"28.12.2026", items:[
+    "Duplikatkontroll i Oppsett: samme fører eller samme bil kan ikke velges i flere spor – valget avvises med en tydelig melding, oppsett med duplikater fra kontrollenheten avvises, og en løpsstart blokkeres til det er rettet",
+    "Gjenoppkobling (v2.28): tidtakeren gjenoppretter selv forbindelsen til serveren hvis den ryker, og rydder døde forbindelser – statusen «tilkoblet» stemmer nå alltid på tidtakeren",
+    "Kontrollenheten sender hjerteslag og kobler til på nytt hvis tidtakeren ikke svarer på 25 sekunder; knappen «🔄 Koble til på nytt» nullstiller alt og gjør et ferskt forsøk; også nettverksfeil prøves på nytt automatisk"
+  ]},
   { v:"v2.27", date:"28.12.2026", items:[
     "Nytt «Spor»-felt overalt: i resultatlisten, resultatprotokollen, historikken (tidtaker, kontroll og live-skjerm), CSV-eksporten og live-visningen under løpene – du ser alltid hvilket spor fører/lag/bil har kjørt i eller skal kjøre i",
     "Låst lyd fra hjemskjermen: rundelydene venter til lydmotoren faktisk er i gang, og «Test lyd» gir tydelig beskjed hvis lyden fortsatt er låst (typisk på iPhone/iPad når appen er startet fra hjemskjermen)",
@@ -1364,7 +1369,7 @@ const HELP_HTML = `
 
 <h3>4. Før løpet</h3>
 <ul>
-  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»).</li>
+  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet.</li>
   <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> «Velg bane / legg inn ny bane». Velges en lagret bane, vises en hake «✓ navn» som bekrefter at dette er gjeldende bane. Nye baner skrives inn i tekstfeltet. Banefoto kan legges til (trykk på fotoet for fullskjerm, bytte eller slette). Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
@@ -1433,7 +1438,7 @@ const HELP_HTML = `
 <p><b>Løpsutvikling på kontrollen (v2.20):</b> hvert bil-kort viser siste og beste rundetid (🏆 = best av alle biler), og knappen «Alle runder» viser hele rundelisten med rundenummer og tider, nyeste først, med ⭐ på bilens beste runde.</p>
 <p><b>Løpsvisning som på tidtakeren (v2.21):</b> bilene vises i samme rekkefølge som på tidtakeren – den ledende bilen øverst underveis, og vinneren øverst med plasseringer nedover når målet er nådd.</p>
 <p><b>Kamera-følsomhet (v2.21):</b> justeringen ligger i kortet «📷 Kamera-følsomhet på tidtakeren», som åpnes med «Åpne»-knappen. Følsomheten kan sendes til tidtakeren også mens et løp pågår; sonene må fortsatt tegnes på tidtakeren.</p>
-<p><b>Gjenoppkobling (v2.22):</b> hvis forbindelsen til tidtakeren ryker (f.eks. når telefonen sover eller nettet hopper), kobler kontrollenheten seg automatisk til på nytt – og knappen «🔄 Koble til på nytt» gjør det samme med én gang. Du trenger ikke lenger å laste siden på nytt; historikk og oppsett hentes automatisk når forbindelsen er tilbake. Holder du kontrollenheten i bruk under hele arrangementet, er det likevel lurt å hindre at skjermen låser seg.</p>
+<p><b>Gjenoppkobling (v2.22):</b> hvis forbindelsen til tidtakeren ryker (f.eks. når telefonen sover eller nettet hopper), kobler kontrollenheten seg automatisk til på nytt – og knappen «🔄 Koble til på nytt» gjør det samme med én gang. Du trenger ikke lenger å laste siden på nytt; historikk og oppsett hentes automatisk når forbindelsen er tilbake. Fra v2.28 sender kontrollen også hjerteslag: svarer ikke tidtakeren på en stund, kobles det til på nytt automatisk, og tidtakeren rydder døde forbindelser og gjenoppretter serverforbindelsen sin selv – statusen «tilkoblet» stemmer da alltid på begge enheter. Holder du kontrollenheten i bruk under hele arrangementet, er det likevel lurt å hindre at skjermen låser seg.</p>
 <p><b>Oppsett fra kontrollen (v2.12):</b> kortet «⚙️ Oppsett på tidtakeren» viser banenavn, modus, lengde, nedtelling, minimumstid, følsomhet og bilnavn per spor. Endre og trykk «💾 Send oppsett til tidtakeren». Sonene må fortsatt tegnes på tidtakeren, fordi de følger kamerabildet. Oppsett kan ikke sendes mens et løp pågår.</p>
 <p><b>Admin fra kontrollen (v2.13):</b> slett enkeltløp med 🗑-knappen per løp i historikken, slett all historikk eller banerekorder (bekreftelse på kontrollen), og hent sikkerhetskopi ned på kontrollenheten med «⬇ Sikkerhetskopi». Gjenoppretting av en sikkerhetskopi gjøres på tidtakeren, der dataene hører hjemme.</p>
 
@@ -1601,10 +1606,36 @@ function newRace(){
   };
 }
 
+// v2.28: del opp visningsnavnet i fører og bil («Fører (Bil)») og finn duplikater på tvers av spor
+function navnDeler(navn){
+  const n = (navn||"").trim();
+  const m = n.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+  return m ? { forer: m[1].trim(), bil: m[2].trim() } : { forer: n, bil: "" };
+}
+function finnDuplikaterINavn(names){
+  const deler = (names||[]).map(n=>navnDeler(n));
+  for(let i=0;i<deler.length;i++){
+    for(let j=i+1;j<deler.length;j++){
+      if(deler[i].forer && deler[i].forer.toLowerCase()===deler[j].forer.toLowerCase())
+        return "Samme fører (" + deler[i].forer + ") er valgt i både spor " + (i+1) + " og spor " + (j+1) + " – en fører kan ikke starte i flere spor.";
+      if(deler[i].bil && deler[i].bil.toLowerCase()===deler[j].bil.toLowerCase())
+        return "Samme bil (" + deler[i].bil + ") er valgt i både spor " + (i+1) + " og spor " + (j+1) + " – en bil kan ikke starte i flere spor.";
+    }
+  }
+  return null;
+}
+function finnDuplikater(){
+  const names = [];
+  for(let i=0;i<state.laneCount;i++){ const el = document.getElementById("carName"+i); names.push(el ? el.value : ""); }
+  return finnDuplikaterINavn(names);
+}
 function startRace(remote){
   if(!state.camRunning && !state.sim){ msg("Slå på kamera eller aktiver simulator først (fanen Oppsett).", "err"); showTab("setup"); return false; }
   const zonesOk = state.sim || state.zones.every(z=>z && z.w>0.01 && z.h>0.01);
   if(!zonesOk){ msg("Tegn sone for hver bil i Oppsett-fanen først.", "err"); showTab("setup"); return false; }
+  // v2.28: samme fører eller bil kan ikke starte i flere spor
+  const dup = finnDuplikater();
+  if(dup){ msg(dup, "err"); showTab("setup"); return false; }
   // spør om banenavnet skal endres (default er banen fra forrige løp); hopp over ved fjernstart
   const baneInput = document.getElementById("baneName");
   const cur = (baneInput.value || "").trim();
@@ -2476,10 +2507,25 @@ function renderBib(){
   el.innerHTML = `<div><b>Førere:</b> ${f || "ingen ennå"}</div><div style="margin-top:6px;"><b>Biler:</b> ${c || "ingen ennå"}</div>`;
 }
 function laneVelg(i){
-  const fo = document.getElementById("laneForer"+i).value;
-  const bi = document.getElementById("laneBil"+i).value;
+  const foEl = document.getElementById("laneForer"+i), biEl = document.getElementById("laneBil"+i);
+  const fo = foEl ? foEl.value : "", bi = biEl ? biEl.value : "";
   const inp = document.getElementById("carName"+i);
   if(!inp) return;
+  // v2.28: samme fører eller bil kan ikke velges i flere spor
+  for(let j=0;j<state.laneCount;j++){
+    if(j===i) continue;
+    const fj = document.getElementById("laneForer"+j), bj = document.getElementById("laneBil"+j);
+    if(fo && fj && fj.value===fo){
+      foEl.value = "";
+      msg(fo + " er allerede valgt i spor " + (j+1) + " – samme fører kan ikke starte i flere spor.", "err");
+      renderSporValg(); return;
+    }
+    if(bi && bj && bj.value===bi){
+      biEl.value = "";
+      msg(bi + " er allerede valgt i spor " + (j+1) + " – samme bil kan ikke starte i flere spor.", "err");
+      renderSporValg(); return;
+    }
+  }
   if(fo || bi) inp.value = fo ? (bi ? fo+" ("+bi+")" : fo) : bi;
   const pill = document.getElementById("laneNavn"+i);
   if(pill){ pill.textContent = inp.value; pill.style.display = inp.value ? "" : "none"; }
@@ -2838,16 +2884,36 @@ function startShare(){
   sharePeer = new Peer("bilbane-" + shareCode, { debug: 0 });
   sharePeer.on("open", ()=> shareStatus("Kode: " + shareCode));
   sharePeer.on("error", e => { shareStatus("Deling feilet"); msg("Delingsfeil: " + e.type, "err"); });
+  // v2.28: mistet tidtakeren kontakten med serveren, kobles den til igjen automatisk –
+  // ellers står kontrollen fast i gjenoppkobling selv om alt ser tilkoblet ut
+  sharePeer.on("disconnected", ()=>{ try{ sharePeer.reconnect(); }catch(e){} });
   sharePeer.on("connection", c=>{
     shareConns.push(c);
-    c.on("open", ()=>{ shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); broadcastSetup(); });
-    c.on("data", d => handleRemoteCmd(c, d));
+    c.on("open", ()=>{ c._lastSeen = Date.now(); shareStatus("Kode: " + shareCode + " · skjerm tilkoblet ✅"); broadcastClub(); broadcastState(true); broadcastHistory(); broadcastSetup(); });
+    c.on("data", d => {
+      c._lastSeen = Date.now(); // v2.28: hjerteslag – forbindelsen lever
+      if(d && d.type==="ping"){ try{ if(c.open) c.send({ type:"pong" }); }catch(e){} return; }
+      handleRemoteCmd(c, d);
+    });
     c.on("close", ()=>{
       shareConns = shareConns.filter(x=>x!==c);
       shareStatus(shareConns.length ? "Kode: " + shareCode + " · skjerm tilkoblet ✅" : "Kode: " + shareCode);
     });
   });
 }
+// v2.28: rydd forbindelser som er lukket uten at lukke-signalet kom frem,
+// så statusen «tilkoblet» på tidtakeren alltid stemmer
+setInterval(()=>{
+  if(!shareCode) return;
+  const foer = shareConns.length;
+  shareConns = shareConns.filter(c=>{
+    if(!c || c.open===false){ try{ c.close(); }catch(e){} return false; }
+    return true;
+  });
+  if(shareConns.length !== foer){
+    shareStatus(shareConns.length ? "Kode: " + shareCode + " · skjerm tilkoblet ✅" : "Kode: " + shareCode);
+  }
+}, 10000);
 // oppsettet på tidtakeren sendes til kontrollenheten (ved tilkobling, ved endringer og etter fjernoppsett) – v2.12
 function setupPayload(){
   const names = [];
@@ -2923,6 +2989,11 @@ function handleRemoteCmd(conn, d){  if(!d || d.type !== "cmd") return;
       return;
     case "setup": // oppsettssynkronisering fra kontrollen (v2.12)
       if(aktiv){ ack(false, "Et løp pågår – send oppsettet etter løpet."); return; }
+      // v2.28: avvis oppsett der samme fører eller bil står i flere spor
+      if(d.data && Array.isArray(d.data.names)){
+        const feil = finnDuplikaterINavn(d.data.names);
+        if(feil){ ack(false, feil); return; }
+      }
       applyRemoteSetup(d.data);
       ack(true, "Oppsettet er oppdatert og lagret.");
       broadcastSetup();
@@ -3070,6 +3141,7 @@ let ctrlSetupData = null;     // oppsett mottatt fra tidtakeren (v2.12)
 // gjenoppkobling for kontrollenheten (v2.22): automatisk nytt forsøk når forbindelsen ryker,
 // pluss manuell knapp. Gamle Peer-objekter ryddes opp slik at ny tilkobling alltid virker.
 let ctrlCode = null, ctrlPeer = null, ctrlRetryTimer = null, ctrlForsok = 0;
+let ctrlLastData = 0; // v2.28: hjerteslag – når kom sist data fra tidtakeren
 function ryddCtrlPeer(){
   if(ctrlRetryTimer){ clearTimeout(ctrlRetryTimer); ctrlRetryTimer = null; }
   if(ctrlPeer){ try{ ctrlPeer.destroy(); }catch(e){} ctrlPeer = null; }
@@ -3085,6 +3157,9 @@ function ctrlSettTilkoblet(){
 }
 function kobleCtrlPaaNytt(){
   if(!isControl || !ctrlCode) return;
+  // v2.28: nullstill gjenoppkoblingen helt, slik at manuell «Koble til på nytt» alltid gir et ferskt forsøk
+  if(ctrlRetryTimer){ clearTimeout(ctrlRetryTimer); ctrlRetryTimer = null; }
+  ctrlForsok = 0;
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Kobler til tidtakeren på nytt...";
   joinControl(ctrlCode);
 }
@@ -3112,8 +3187,9 @@ function joinControl(code){
   cp.on("open", ()=>{
     const c = cp.connect("bilbane-" + code, { reliable: true });
     ctrlConn = c;
-    c.on("open", ()=>{ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ Tilkoblet tidtakingen (kode " + code + ")"; });
+    c.on("open", ()=>{ ctrlLastData = Date.now(); const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ Tilkoblet tidtakingen (kode " + code + ")"; });
     c.on("data", d => {
+      ctrlLastData = Date.now(); // v2.28: hjerteslag – data mottatt fra tidtakeren
       if(ctrlConn === c) ctrlForsok = 0; // forbindelsen lever – nullstill gjenoppkoblingstellingen
       ctrlSettTilkoblet();
       if(d && d.type==="race") renderControl(d);
@@ -3135,14 +3211,30 @@ function joinControl(code){
       if(el) el.textContent = "Fant ikke tidtakingen (kode " + code + ") ennå. Prøver igjen...";
       planleggCtrlRetry();
     } else if(el){
-      el.textContent = "Fant ingen tidtaking med kode " + code + ". Sjekk koden og prøv igjen.";
+      el.textContent = "Kunne ikke koble til (nettverksfeil: " + (e && e.type ? e.type : "ukjent") + "). Prøver på nytt...";
+      planleggCtrlRetry();
     }
   });
 }
 // vakt som holder kontrollen i live: sjekker forbindelsen jevnlig og ved oppvåkning av skjermen (v2.22)
 setInterval(()=>{ if(isControl && ctrlCode && (!ctrlConn || !ctrlConn.open)) planleggCtrlRetry(); }, 5000);
+// v2.28: hjerteslag fra kontrollen – kobler til på nytt hvis tidtakeren ikke svarer
+setInterval(()=>{
+  if(!isControl || !ctrlCode) return;
+  if(!ctrlConn || !ctrlConn.open) return;
+  try{ if(ctrlConn.open) ctrlConn.send({ type:"ping" }); }catch(e){}
+  if(ctrlLastData && Date.now() - ctrlLastData > 25000){
+    const el = document.getElementById("ctrlStatus");
+    if(el) el.textContent = "Forbindelsen svarer ikke. Kobler til på nytt...";
+    kobleCtrlPaaNytt();
+  }
+}, 8000);
 document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden && isControl && ctrlCode && (!ctrlConn || !ctrlConn.open)) kobleCtrlPaaNytt();
+  if(!document.hidden){
+    if(isControl && ctrlCode && (!ctrlConn || !ctrlConn.open)) kobleCtrlPaaNytt();
+    // v2.28: tidtakeren som våkner, gjenoppretter serverforbindelsen hvis den rykte
+    if(sharePeer && sharePeer.disconnected){ try{ sharePeer.reconnect(); }catch(e){} }
+  }
 });
 function sendCtrlCmd(cmd){
   if(!ctrlConn || !ctrlConn.open){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ikke tilkoblet tidtakingen."; return; }
