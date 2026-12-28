@@ -500,12 +500,12 @@ function unlockAudio(){
     }
   }catch(e){}
 }
+document.addEventListener("touchstart", unlockAudio, { passive:true });
 document.addEventListener("touchend", unlockAudio, { passive:true });
 document.addEventListener("click", unlockAudio, { passive:true });
-function beep(freq=880, dur=0.15, vol=0.4, type="sine", slideTo=0){
+// v2.27: spillTone lager selve tonen og kalles bare når lydmotoren er i gang
+function spillTone(freq=880, dur=0.15, vol=0.4, type="sine", slideTo=0){
   try{
-    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state === "suspended") audioCtx.resume();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.frequency.setValueAtTime(freq, audioCtx.currentTime);
     if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
@@ -514,6 +514,16 @@ function beep(freq=880, dur=0.15, vol=0.4, type="sine", slideTo=0){
     g.gain.setValueAtTime(vol, audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
     o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+// v2.27: er lydmotoren låst (typisk når appen er startet fra hjemskjermen på
+// iPhone/iPad), venter tonen til resume() er fullført – ellers forsvinner den lydløst
+function beep(freq=880, dur=0.15, vol=0.4, type="sine", slideTo=0){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended"){
+      audioCtx.resume().then(()=>{ if(audioCtx.state==="running") spillTone(freq, dur, vol, type, slideTo); }).catch(()=>{});
+    } else spillTone(freq, dur, vol, type, slideTo);
   }catch(e){}
 }
 // rundelyd per spor: helt ulike lyder (bjelle, boing, laser, pling) – syntetisert, virker på alle enheter
@@ -537,10 +547,19 @@ function lapSound(laneIdx){
 function testSounds(){
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state === "suspended") audioCtx.resume();
     const n = Math.max(1, state.laneCount||1);
-    for(let i=0;i<n;i++) setTimeout(()=>lapSound(i), 200 + i*900);
-    msg("Test: passeringslydene for de " + n + " sporene.", "ok");
+    const spill = ()=>{
+      for(let i=0;i<n;i++) setTimeout(()=>lapSound(i), 200 + i*900);
+      msg("Test: passeringslydene for de " + n + " sporene.", "ok");
+    };
+    // v2.27: på iPhone/iPad startet fra hjemskjermen er lyden låst inntil en
+    // berøring har låst den opp – spill først når resume() faktisk går igjennom
+    if(audioCtx.state === "suspended"){
+      audioCtx.resume().then(()=>{
+        if(audioCtx.state==="running") spill();
+        else msg("Lyden er fortsatt låst. Spill litt lyd på telefonen (f.eks. en kort video) eller åpne appen i Safari, og trykk «Test lyd» igjen.", "err");
+      }).catch(()=>{ msg("Kunne ikke låse opp lyden her. Spill litt lyd på telefonen og prøv igjen.", "err"); });
+    } else spill();
   }catch(e){ msg("Kunne ikke spille lyd her: " + e.message, "err"); }
 }
 function startSignal(){
@@ -611,7 +630,10 @@ async function startCamera(){
     fitZoneCanvas();
     startDetectionLoop();
   }catch(e){
-    msg("Kunne ikke åpne kamera her: " + e.message + ". I forhåndsvisning er kamera ofte blokkert. Bruk simulatoren, eller åpne appen via en nettadresse i Safari (se instruksjoner).", "err");
+    const hjemskjerm = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    msg("Kunne ikke åpne kamera her: " + e.message + "." + (hjemskjerm
+      ? " Appen er startet fra hjemskjermen (appsymbolet), og da blokkerer iPhone/iPad kameraet. Åpne appen i Safari via adressen i stedet, eller bruk simulatoren."
+      : " I forhåndsvisning er kamera ofte blokkert. Bruk simulatoren, eller åpne appen via en nettadresse i Safari (se instruksjoner)."), "err");
   }
 }
 // blink lommelykten et antall ganger (brukes ved målgang)
@@ -1068,6 +1090,11 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v2.27", date:"28.12.2026", items:[
+    "Nytt «Spor»-felt overalt: i resultatlisten, resultatprotokollen, historikken (tidtaker, kontroll og live-skjerm), CSV-eksporten og live-visningen under løpene – du ser alltid hvilket spor fører/lag/bil har kjørt i eller skal kjøre i",
+    "Låst lyd fra hjemskjermen: rundelydene venter til lydmotoren faktisk er i gang, og «Test lyd» gir tydelig beskjed hvis lyden fortsatt er låst (typisk på iPhone/iPad når appen er startet fra hjemskjermen)",
+    "Kameraet: feilmeldingen forklarer at iPhone/iPad blokkerer kameraet i apper startet fra hjemskjermen, og råder til å åpne appen i Safari"
+  ]},
   { v:"v2.26", date:"28.12.2026", items:[
     "Resultatlistene: rammen i sporfargen omslutter nå hele linjen som egen ramme per oppføring, med litt mellomrom mellom radene – nabojenes rammer overlapper ikke lenger hverandre",
     "Ny funksjon «🔀 Sporvalg for neste løp» i Løp-fanen på både tidtakeren og kontrollenheten: velg «Bytt med spor» for å flytte en fører/lag/bil til et annet spor – den som står der bytter til det første. Byttet lagres i oppsettet og gjelder fra neste løp",
@@ -1351,7 +1378,7 @@ const HELP_HTML = `
   <li><b>Falskstart:</b> krysser en bil sonen før grønt lys (også med simulatorknappene/tastene), avbrytes løpet med en gang: «⚠️ FALSK START» vises med bilens navn, nedtellingen stoppes og Start-knappen blir klar igjen. Løpsnummeret går ikke tapt – det tildeles først når et løp fullføres, så neste start får samme nummer.</li>
   <li>Passeringer registreres automatisk i sonene. Bilens kort blinker i bilens farge, og hver bil har egen lyd (bjelle, boing, laser, pling).</li>
 </ol>
-<p>Per bil vises: runder, totaltid, siste rundetid, beste rundetid (⭐ eget, 🏆 best av alle) og rundeliste. Knapper: <b>Start</b>, <b>Mål nå</b> (avslutter umiddelbart), <b>Treningsmodus</b>, <b>Avbryt</b> (uten lagring) og <b>⇅ Leder øverst</b> (ledende bil øverst i listen, valget lagres).</p>
+<p>Per bil vises: spornummer («Spor 2»-merke i sporfargen), runder, totaltid, siste rundetid, beste rundetid (⭐ eget, 🏆 best av alle) og rundeliste. Knapper: <b>Start</b>, <b>Mål nå</b> (avslutter umiddelbart), <b>Treningsmodus</b>, <b>Avbryt</b> (uten lagring) og <b>⇅ Leder øverst</b> (ledende bil øverst i listen, valget lagres).</p>
 <p><b>🔀 Sporvalg for neste løp (v2.26):</b> kortet under løpsknappene viser hvem som kjører i hvert spor. Velg «Bytt med spor» for en fører, så bytter den plass med føreren i det valgte sporet – fører, lag og bil følger med. Byttet lagres i oppsettet og gjelder fra neste løp. Kortet finnes også på kontrollenheten; byttet der sendes til tidtakeren, som bekrefter og synkroniserer oppsettet tilbake.</p>
 
 <h3>6. Treningsmodus</h3>
@@ -1364,13 +1391,13 @@ const HELP_HTML = `
 </ul>
 
 <h3>7. Etter løpet</h3>
-<p>Vinneren markeres med 🏆 og blå bakgrunn. Beste rundetid vises med rundenummer, f.eks. 12,34 (R5). Rundebaserte løp: bare vinnerbilen oppføres med løpstid. Tidsbaserte løp: alle biler rangeres etter fullførte runder, og tiden for siste fullførte runde vises som løpstid – den beste i hvert rundetall viser sin egen tid, og biler med likt rundetall bak denne viser tidsdifferansen (f.eks. «+3,4 s»). Ingen DNF; spor uten registrerte runder sløyfes fra listen. Resultatet lagres automatisk med fortløpende løps-ID, banenavn og klubb.</p>
+<p>Vinneren markeres med 🏆 og blå bakgrunn, og tabellen har en «Spor»-kolonne som viser hvilket spor hver bil kjørte i. Beste rundetid vises med rundenummer, f.eks. 12,34 (R5). Rundebaserte løp: bare vinnerbilen oppføres med løpstid. Tidsbaserte løp: alle biler rangeres etter fullførte runder, og tiden for siste fullførte runde vises som løpstid – den beste i hvert rundetall viser sin egen tid, og biler med likt rundetall bak denne viser tidsdifferansen (f.eks. «+3,4 s»). Ingen DNF; spor uten registrerte runder sløyfes fra listen. Resultatet lagres automatisk med fortløpende løps-ID, banenavn og klubb.</p>
 <p><b>🖨 Resultatprotokoll (PDF):</b> lager en offisielt utseende protokoll med klubbnavn og logo, bane, dato, resultatliste, banerekorder per spor (aller beste markert med ★ BANEREKORD) og signaturfelt for tidsvakt og banemester. Velg «Lagre som PDF» i utskriftsdialogen for å få den som PDF-fil.</p>
 <p><b>📤 Del resultat:</b> lager et formatert bilde av resultatet med klubbnavn, vinner, liste og banerekorder, og åpner Del-menyen (Messenger, sosiale medier). Støttes ikke deling av bilde, lastes bildet ned til telefonen i stedet.</p>
 <p>Rekorder (beste rundetid per bane og per spor) oppdateres automatisk etter ekte løp, ikke i simulatoren og ikke i treningsmodus.</p>
 
 <h3>8. Historikk og CSV</h3>
-<p>Fanen <b>Historikk</b> viser alle løp nyeste først, med vinnertid ved rundebaserte løp. «Eksporter samlet CSV» gir én fil med alle løpene (kolonner: løps-ID, dato, bane, klubb, modus, bil, runder, totaltid, beste runde m.m.) klar for Excel/Numbers. «Slett all historikk» fjerner alle løpene etter bekreftelse, og spør deretter om banerekordene også skal slettes.</p>
+<p>Fanen <b>Historikk</b> viser alle løp nyeste først, med vinnertid ved rundebaserte løp; hver bil oppgis med spornummer. «Eksporter samlet CSV» gir én fil med alle løpene (kolonner: løps-ID, dato, bane, klubb, modus, bil, spor, runder, totaltid, beste runde m.m.) klar for Excel/Numbers. «Slett all historikk» fjerner alle løpene etter bekreftelse, og spør deretter om banerekordene også skal slettes.</p>
 
 <h3>9. Sikkerhetskopi, fletting og klubbbruk</h3>
 <p>All data (løp, baner med foto, førere/biler, rekorder og oppsett) ligger på telefonen som kjører løpene. I fanen <b>Historikk</b>:</p>
@@ -1427,10 +1454,10 @@ const HELP_HTML = `
 
 <h3>14. Feilsøking</h3>
 <ul>
-  <li><b>Kamera starter ikke:</b> appen må åpnes fra adresse; sjekk Innstillinger → Safari → Kamera.</li>
+  <li><b>Kamera starter ikke:</b> appen må åpnes fra adresse. På iPhone/iPad er kameraet blokkert hvis appen er startet fra hjemskjermen (appsymbolet) – åpne appen i Safari via adressen i stedet; sjekk Innstillinger → Safari → Kamera.</li>
   <li><b>Resultater/oppsatt forsvant:</b> fra adresse lagres alt permanent på telefonen; i forhåndsvisning lagres ingenting.</li>
   <li><b>Gammel versjon etter oppdatering:</b> åpne adressen med ?v=N (nytt tall) og oppdater, eller legg ikonet til på nytt.</li>
-  <li><b>Ingen lyd:</b> lyden aktiveres ved «Start appen»; sjekk at stillemodus er av.</li>
+  <li><b>Ingen lyd:</b> lyden aktiveres ved «Start appen»; sjekk at stillemodus er av. Startes appen fra hjemskjermen på iPhone/iPad, kan lyden være låst helt til telefonen har spilt lyd (f.eks. en kort video) eller appen åpnes i Safari – trykk «Test lyd» på nytt etterpå.</li>
   <li><b>CSV i Excel:</b> velg semikolon som skilletegn, eller bruk Numbers.</li>
 </ul>
 
@@ -1973,7 +2000,7 @@ function renderLanes(){
     const flashStyle = flash ? `box-shadow: 0 0 0 3px ${LANE_COLORS[i]}; background:${LANE_COLORS[i]}22;` : "";
     return `<div class="card lane" style="border-left-color:${LANE_COLORS[i]};${isWinner?'background:#1d2f52; border-color:#2563eb;':''}${flashStyle}">
       <div class="row" style="justify-content:space-between;">
-        <div><b>${r.names[i]}</b>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':'')}</div>
+        <div><b>${r.names[i]}</b> <span class="pill" style="background:${LANE_COLORS[i]}26; color:${LANE_COLORS[i]};">Spor ${i+1}</span>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':'')}</div>
         <div style="text-align:right;font-variant-numeric:tabular-nums;">
           <div class="big">${c.laps.length} <span style="font-size:.9rem;color:#9fb3d1;">runder</span></div>
           <div style="color:#9fb3d1;">Totalt: ${c.finishTime!=null ? fmtTime(c.finishTime) : (r.phase==="finished" ? "-" : fmtTime(elapsed))}</div>
@@ -2064,8 +2091,8 @@ function renderResultSummary(){
   el.innerHTML = `<h2 style="margin-top:0;">Sluttresultat · Løp #${res.id || "-"}</h2>
     <p><b>🏆 Vinner: ${winner.name}</b> med ${winner.laps.length} runder${winner.totalMs!=null ? " på " + fmtTime(winner.totalMs) : ""}</p>
     <p class="info">Løp #${res.id || "-"} · Dato: ${new Date(res.date).toLocaleString("nb-NO")}${res.bane ? " · Bane: " + res.bane : ""}${res.club ? " · " + res.club : ""}</p>
-    <table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th></tr>${
-    rader.map((rd,pi)=>`<tr><td style="${radTdStil(rd,'first')}">${pi+1}.</td><td style="${radTdStil(rd,'mid')}">${rd.c.name}${rd.isWinner?" 🏆":""}</td><td style="${radTdStil(rd,'mid')}">${rd.lapsCell}</td><td style="${radTdStil(rd,'mid')}" class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td style="${radTdStil(rd,'last')}">${rd.totalCell}</td></tr>`).join("")}</table>`;
+    <table style="border-collapse:separate; border-spacing:0 3px;"><tr><th>Plass</th><th>Spor</th><th>Bil</th><th>Runder</th><th>Beste rundetid</th><th>Løpstid</th></tr>${
+    rader.map((rd,pi)=>`<tr><td style="${radTdStil(rd,'first')}">${pi+1}.</td><td style="${radTdStil(rd,'mid')}">${rd.c.lane!=null?"Spor "+(rd.c.lane+1):"-"}</td><td style="${radTdStil(rd,'mid')}">${rd.c.name}${rd.isWinner?" 🏆":""}</td><td style="${radTdStil(rd,'mid')}">${rd.lapsCell}</td><td style="${radTdStil(rd,'mid')}" class="${rd.isGlobalBest?'best':''}">${rd.best!==null?fmtLap(rd.best):"-"}${rd.best!==null?` (R${rd.bestIdx+1})`:""}${rd.isGlobalBest?" 🏆":""}</td><td style="${radTdStil(rd,'last')}">${rd.totalCell}</td></tr>`).join("")}</table>`;
 }
 
 // felles radbygger for resultattabell, protokoll og deling:
@@ -2141,9 +2168,9 @@ function protokollHTML(res){
       <div style="color:#333; font-size:.9rem;">${dato} · ${res.mode==="time"?"Tidsbasert løp, "+res.amount+" min":"Rundebasert løp, "+res.amount+" runder"}</div>
     </div>
     <table style="border-collapse:collapse; width:100%;">
-      <tr>${["Plass","Bil","Runder","Beste rundetid","Løpstid"].map(t=>`<th style="border:1px solid #111; padding:6px 10px; text-align:left;">${t}</th>`).join("")}</tr>
+      <tr>${["Plass","Spor","Bil","Runder","Beste rundetid","Løpstid"].map(t=>`<th style="border:1px solid #111; padding:6px 10px; text-align:left;">${t}</th>`).join("")}</tr>
       ${rader.map((rd,pi)=>`<tr>
-        ${[ (pi+1)+".", rd.c.name+(rd.isWinner?" 🏆":""), rd.lapsCell,
+        ${[ (pi+1)+".", rd.c.lane!=null?"Spor "+(rd.c.lane+1):"-", rd.c.name+(rd.isWinner?" 🏆":""), rd.lapsCell,
            rd.best!==null?fmtLap(rd.best)+(rd.bestIdx!==null?" (R"+(rd.bestIdx+1)+")":""):"-",
            rd.totalCell ].map(v=>`<td style="border:1px solid #111; padding:6px 10px;">${v}</td>`).join("")}
       </tr>`).join("")}
@@ -2580,8 +2607,8 @@ function renderHistory(){
       const winnerTime = isWinner && r.mode==="laps" ? ` på ${fmtTime(c.totalMs)}` : "";
       const sumTxt = (!isWinner && r.mode==="laps" && c.laps.length) ? ` (${fmtTime(lapSumMs(c))})` : "";
       return isWinner
-        ? `<span style="background:rgba(37,99,235,.35); font-weight:700; border-radius:6px; padding:2px 8px;">🏆 ${c.name}: ${c.laps.length} runder${winnerTime}</span>`
-        : `<span>${c.name}: ${c.laps.length} runder${sumTxt}</span>`;
+        ? `<span style="background:rgba(37,99,235,.35); font-weight:700; border-radius:6px; padding:2px 8px;">${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}🏆 ${c.name}: ${c.laps.length} runder${winnerTime}</span>`
+        : `<span>${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${c.name}: ${c.laps.length} runder${sumTxt}</span>`;
     }).join(" · ");
     return `<div class="card" style="margin:8px 0;">
       <div class="row" style="justify-content:space-between;">
@@ -2624,7 +2651,7 @@ function exportCSV(){
 }
 // felles CSV-bygger: brukes både av tidtakeren og kontrollenheten (v2.11)
 function byggCSV(hist){
-  const rows = [["Løps-ID","Dato","Bane","Klubb","Løpsmodus","Mengde","Plass","Bil","Runder","Totaltid (sek)","Beste rundetid (sek)","Beste runde nr","Rundetider (sek), * = beste runde"]];
+  const rows = [["Løps-ID","Dato","Bane","Klubb","Løpsmodus","Mengde","Plass","Bil","Spor","Runder","Totaltid (sek)","Beste rundetid (sek)","Beste runde nr","Rundetider (sek), * = beste runde"]];
   hist.forEach(r=>{
     const bane = r.bane || "";
     const club = r.club || "";
@@ -2647,6 +2674,7 @@ function byggCSV(hist){
         r.mode==="time"? r.amount+" min" : r.amount+" runder",
         (pi+1) + ". plass",
         c.name,
+        c.lane!=null ? "Spor " + (c.lane+1) : "",
         c.laps.length,
         totalCell,
         d.length ? (Math.min(...d)/1000).toFixed(2) : "",
@@ -3128,7 +3156,7 @@ function renderCtrlHistory(){
   el.innerHTML = ctrlHistoryData.slice().reverse().map(r=>{
     const cars = placementOrder(r, r.cars || []);
     const vinner = cars[0];
-    const liste = cars.map(c=> (c===vinner ? `<b>${esc(c.name)}: ${c.laps.length} runder 🏆</b>` : `${esc(c.name)}: ${c.laps.length}`)).join(" · ");
+    const liste = cars.map(c=> (c===vinner ? `<b>${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${esc(c.name)}: ${c.laps.length} runder 🏆</b>` : `${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${esc(c.name)}: ${c.laps.length}`)).join(" · ");
     return `<div class="card" style="margin:8px 0;">
       <div class="row" style="justify-content:space-between;">
         <div><b>Løp #${r.id || "-"}</b> · ${new Date(r.date).toLocaleString("nb-NO")}${r.bane ? " · " + esc(r.bane) : ""}</div>
@@ -3368,8 +3396,8 @@ function renderSpecHistory(){
       const winnerTime = isWinner && r.mode==="laps" ? ` på ${fmtTime(c.totalMs)}` : "";
       const sumTxt = (!isWinner && r.mode==="laps" && c.laps.length) ? ` (${fmtTime(lapSumMs(c))})` : "";
       return isWinner
-        ? `<span style="background:rgba(37,99,235,.35); font-weight:700; border-radius:6px; padding:2px 8px;">🏆 ${c.name}: ${c.laps.length} runder${winnerTime}</span>`
-        : `<span>${c.name}: ${c.laps.length} runder${sumTxt}</span>`;
+        ? `<span style="background:rgba(37,99,235,.35); font-weight:700; border-radius:6px; padding:2px 8px;">${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}🏆 ${c.name}: ${c.laps.length} runder${winnerTime}</span>`
+        : `<span>${c.lane!=null?"Spor "+(c.lane+1)+" · ":""}${c.name}: ${c.laps.length} runder${sumTxt}</span>`;
     }).join(" · ");
     return `<div class="card" style="margin:8px 0;">
       <div><b>Løp #${r.id || "-"} · ${new Date(r.date).toLocaleString("nb-NO")}</b></div>
@@ -3438,7 +3466,7 @@ function renderSpectator(d){
     const specFlashStyle = specFlash ? `box-shadow: 0 0 0 3px ${LANE_COLORS[i%LANE_COLORS.length]}; background:${LANE_COLORS[i%LANE_COLORS.length]}22;` : "";
     return `<div class="card lane" style="border-left-color:${LANE_COLORS[i%LANE_COLORS.length]};${isWinner?'background:#1d2f52; border-color:#2563eb;':''}${specFlashStyle}">
       <div class="row" style="justify-content:space-between;">
-        <div><b>${d.names[i]}</b>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':'')}</div>
+        <div><b>${d.names[i]}</b> <span class="pill" style="background:${LANE_COLORS[i%LANE_COLORS.length]}26; color:${LANE_COLORS[i%LANE_COLORS.length]};">Spor ${i+1}</span>${isWinner?'<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>':(c.finished?'<span class="pill">MÅL</span>':'')}</div>
         <div class="big">${c.count} <span style="font-size:.9rem;color:#9fb3d1;">runder</span></div>
       </div>
       <div class="row" style="margin-top:4px; font-variant-numeric:tabular-nums;">
