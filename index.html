@@ -1099,6 +1099,10 @@ function gotoRace(){ showTab("race"); }
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.2", date:"28.12.2026", items:[
+    "Etter kvalifiseringsheatene blir poengtabellen stående, og finalene startes først når du trykker «Start finalene»",
+    "Kvalifiseringstabellen står også synlig mens finalene kjøres"
+  ]},
   { v:"v3.1", date:"28.12.2026", items:[
     "Turneringsleder oppnevnes i turneringsoppsettet og står øverst på turneringen",
     "Førerne oppføres med lag (fra biblioteket) i oppsett, heat, tabeller og sluttresultat",
@@ -1497,6 +1501,7 @@ const HELP_HTML = `
 </ol>
 <p><b>Underveis:</b> tabellen viser poeng og plasseringer etter hvert heat. En turnering kan gjenopptas etter app-omstart, avsluttes eller kanselleres. Turneringsdata lagres på tidtakerenheten.</p>
 <p><b>Turneringsleder og biler (nytt i 3.1):</b> oppgi turneringsleder i oppsettet – lederen godkjenner bilbytter underveis. Førerne oppføres med lag fra biblioteket, og hver fører velger sin bil, som i vanlig racing. Får en bil tekniske problemer, bytter føreren bil etter at turneringslederen har godkjent byttet; det nye bilvalget gjelder fra neste heat.</p>
+<p><b>Pause før finalene (nytt i 3.2):</b> etter at alle kvalifiseringsheatene er kjørt, blir poengtabellen stående i Turnering-fanen, og finalene startes ikke før du trykker «🏁 Start finalene». Kvalifiseringstabellen står også synlig mens finalene kjøres.</p>
 
 <h3>11. Simulatoren</h3>
 <p>«Simulator» tester appen uten kamera: tap på bilknapp eller tastene <b>1–4</b> registrerer runder. Klokken viser gående tid, og beste bilen hittil vises ved siden av med navn, beste rundetid og runder. I treningsmodus og under nedtelling kan simulatoren også brukes (tastene under nedtelling gir falskstart og avbryter løpet). Slå av simulatoren før ekte kjøring, og merk: simulerte løp gir ikke banerekorder.</p>
@@ -3116,7 +3121,10 @@ function registrerTurneringResultat(res){
     if(!heat) return;
     T.heatPlassinger.push(heatPlasseringer(res, heat.map(x=>({forer:x.forer, spor:x.spor}))));
     T.heatIndex++;
-    if(T.heatIndex >= T.heats.length) lagTurnFinaler();
+    if(T.heatIndex >= T.heats.length){
+      T.fase = "kvalferdig"; // v3.2: poengtabellen blir stående, finalene startes når brukeren velger
+      msg("Kvalifiseringen er ferdig – poengtabellen står klar i Turnering-fanen, og finalene startes når du trykker «Start finalene».", "ok");
+    }
   } else if(T.fase==="finaler"){
     const f = T.finaler[T.finIndex];
     if(f && f.heatIndex < f.heats.length){
@@ -3135,6 +3143,13 @@ function registrerTurneringResultat(res){
   renderTurnering();
 }
 
+// v3.2: finalene settes opp og startes først når brukeren velger det
+function startTurnFinaler(){
+  if(!T || T.fase!=="kvalferdig"){ msg("Finalene kan bare startes etter at kvalifiseringen er ferdig.", "err"); return; }
+  lagTurnFinaler();
+  lagreTurn();
+  renderTurnering();
+}
 // finalene fylles ovenfra og ned: A-finale = de beste fra kvalifiseringen (v3.0)
 function lagTurnFinaler(){
   const rank = rankAggregert(T.heatPlassinger).map(x=>x.forer);
@@ -3240,7 +3255,7 @@ function renderTurnering(){
   }
   let html = '<div class="card"><div class="row" style="justify-content:space-between; align-items:center;">' +
     '<h2 style="margin:0;">🏆 ' + esc(T.bane || "Turnering") + '</h2>' +
-    '<span class="pill">' + (T.fase==="kval" ? "Kvalifisering" : T.fase==="finaler" ? "Finaler" : "Ferdig") + '</span></div>' +
+    '<span class="pill">' + (T.fase==="kval" ? "Kvalifisering" : T.fase==="kvalferdig" ? "Kvalifisering ferdig" : T.fase==="finaler" ? "Finaler" : "Ferdig") + '</span></div>' +
     '<p class="info" style="margin:4px 0;">Turneringsleder: <b>'+esc(T.leder||"")+'</b></p>' +
     '<p class="info">Biler: ' + T.forere.map(n=>esc(n)+' · '+esc(turnBilFor(n)||"-")).join(" | ") + '</p>' +
     '<p class="info">' + T.forere.length + ' førere · ' + T.aktiveSpor.length + ' spor · kvalifisering: ' +
@@ -3251,6 +3266,12 @@ function renderTurnering(){
         '<select id="turnByttBil"><option value="">Velg bil…</option>' + (loadBib().biler||[]).map(b=>'<option value="'+esc(b)+'">'+esc(b)+'</option>').join("") + '</select> ' +
         '<button onclick="turnByttBilGodkjenn()">Godkjenn bytte</button><br /><span class="info">Turneringslederen ('+esc(T.leder||"")+') godkjenner byttet – det nye bilvalget gjelder fra neste heat.</span></div>' : "") +
     '<button class="danger" onclick="avsluttTurnering()">🗑 Avslutt turnering</button></div>';
+  if(T.fase==="kvalferdig"){
+    html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Kvalifiseringen er ferdig</h2>' +
+      '<p class="info">Alle kvalifiseringsheatene er kjørt, og poengtabellen står nedenfor. Finalene settes opp og startes når du velger.</p>' +
+      '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startTurnFinaler()">🏁 Start finalene</button></div></div>';
+    html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger));
+  }
   if(T.fase==="kval"){
     const heat = T.heats[T.heatIndex];
     html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Heat ' + (T.heatIndex+1) + ' av ' + T.heats.length + '</h2>';
@@ -3284,6 +3305,7 @@ function renderTurnering(){
       html += '</div>';
     });
     if(T.restForer) html += '<div class="card" style="margin-top:12px;"><b>'+esc(T.restForer)+'</b> blir sisteplassen – én fører ble igjen etter at finalene ble fordelt, og det kjøres ingen finale med bare én fører.</div>';
+    html += turnTabellHTML("Kvalifiseringstabell", rankAggregert(T.heatPlassinger)); // v3.2: poengtabellen blir stående
   }
   if(T.fase==="ferdig"){
     html += '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">🏆 Sluttresultat</h2>' +
