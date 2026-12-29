@@ -249,30 +249,31 @@
       </div>
     </div>
     <div id="kortDelingKropp" style="display:none; margin-top:10px;">
-      <!-- v3.13: live-skjermen er tydeligst øverst, kontroll-enheten er egen del under -->
-      <div style="background:#111722; border:2px solid #2563eb; border-radius:12px; padding:14px;">
-        <h3 style="margin:0 0 8px; color:#93c5fd;">📺 Deling til live-skjerm</h3>
-        <p class="info" style="margin:0 0 10px;">Start delingen her og noter koden som vises. På den andre enheten (f.eks. iPad): åpne samme adresse i Safari og tast koden under «Koble til» nedenfor, eller legg appen på hjem-skjermen med <b>?se=KODE</b> bak adressen. Skjermen viser klokken, rundetelling og beste rundetid for alle bilene, live.</p>
+      <!-- v3.14: tre like felter i naturlig rekkefølge; live-skjerm-feltet er tydeligst -->
+      <div style="background:#111722; border:1px solid #263043; border-radius:12px; padding:14px;">
+        <h3 style="margin:0 0 8px; color:#9fb3d1;">1 · Start deling på tidtakeren</h3>
+        <p class="info" style="margin:0 0 10px;">Start delingen og noter koden som vises her. Samme kode brukes for både live-skjerm og kontroll-enhet.</p>
         <div class="row">
-          <button class="primary" style="font-size:1.1rem; font-weight:700; padding:12px 22px;" onclick="startShare()">▶ Start deling</button>
+          <button class="primary" style="font-size:1.05rem; font-weight:700; padding:12px 20px;" onclick="startShare()">▶ Start deling</button>
           <button onclick="stopShare()">⏹ Stopp deling</button>
         </div>
         <div class="row" style="margin-top:10px;">
           <span id="shareStatus" class="pill">Deling av</span>
         </div>
       </div>
-      <div style="margin-top:12px; padding:0 4px;">
-        <h3 style="margin:0 0 6px; color:#9fb3d1;">🎛 Kontroll-enhet</h3>
-        <p class="info" style="margin:0;">Samme kode kan også brukes som <b>kontroll-enhet</b> som starter og styrer løpene på avstand – koble til som kontroll-enhet nedenfor, eller bruk <b>?kontroll=KODE</b> bak adressen.</p>
-      </div>
-      <div style="margin-top:12px; border-top:1px solid #263043; padding-top:10px;">
-        <label style="margin:0;"><b>Koble til en deling (gjøres på den andre enheten)</b></label>
-        <div class="row" style="margin-top:6px;">
+      <div style="background:#111722; border:2px solid #2563eb; border-radius:12px; padding:14px; margin-top:12px;">
+        <h3 style="margin:0 0 8px; color:#93c5fd;">2 · Koble til som LIVE-skjerm</h3>
+        <p class="info" style="margin:0 0 10px;">På den andre enheten (f.eks. iPad): åpne samme adresse i Safari, tast koden og trykk «Koble til». Eller legg appen på hjem-skjermen med <b>?se=KODE</b> bak adressen. Skjermen viser klokke, rundetelling og beste rundetider for alle bilene, live.</p>
+        <div class="row">
           <span style="font-size:1.2rem;">📺</span>
           <input type="text" id="specCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-          <button class="primary" onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til som live-skjerm</button>
+          <button class="primary" style="font-weight:700;" onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til som live-skjerm</button>
         </div>
-        <div class="row" style="margin-top:8px;">
+      </div>
+      <div style="background:#111722; border:1px solid #263043; border-radius:12px; padding:14px; margin-top:12px;">
+        <h3 style="margin:0 0 8px; color:#9fb3d1;">3 · Koble til som kontroll-enhet</h3>
+        <p class="info" style="margin:0 0 10px;">Styr løpene på avstand med start, mål og modus – samme kode som over. Eller legg appen på hjem-skjermen med <b>?kontroll=KODE</b> bak adressen.</p>
+        <div class="row">
           <span style="font-size:1.2rem;">🎛</span>
           <input type="text" id="ctrlCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
           <button onclick="joinControl(document.getElementById('ctrlCodeInput').value)">Koble til som kontroll-enhet</button>
@@ -1277,6 +1278,11 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.14", date:"29.12.2026", items:[
+    "Delingskortet er delt i tre felter i naturlig rekkefølge: «1 · Start deling på tidtakeren» (med koden), «2 · Koble til som LIVE-skjerm» og «3 · Koble til som kontroll-enhet» – feltene har samme stil, og live-skjerm-feltet er markert tydeligst med blå ramme og primærknapp",
+    "Live-skjermen viser nå tydelig om tilkoblingen til tidtakeren virker: «Tilkoblet tidtakeren ✓ – venter på løpsdata...» når datalinjen er åpen, og en forklarende feilmelding med sjekkliste hvis tidtakeren ikke svarer (deling av, annet Wi-Fi/VPN, eller tidtakeren låst/i bakgrunn) – «Venter på data» står ikke lenger fast uten forklaring",
+    "Live-skjermen sender hjerteslag til tidtakeren hvert 5. sekund, så en ødelagt forbindelse oppdages og meldes om"
+  ]},
   { v:"v3.13", date:"29.12.2026", items:[
     "Delingskortet er tydeligere delt opp: «📺 Deling til live-skjerm» (start/stopp av delingen og koden) ligger tydeligst øverst i egen ramme, kontroll-enheten er egen del under, og tilkoblingsfeltene er merket med om de kobler til som live-skjerm eller kontroll-enhet",
     "Alle kollapsbare kort, også Løpsoppsett i Løp-fanen, har nå en «▲ Lukk kortet»-knapp i bunnen – man slipper å skrolle opp igjen for å lukke kortet",
@@ -4103,16 +4109,32 @@ function joinSpectator(code){
   const sp = new Peer(null, { debug: 0 });
   sp.on("open", ()=>{
     const c = sp.connect("bilbane-" + code, { reliable: true });
+    // v3.14: status på skjermen – viser om datalinjen til tidtakeren faktisk kom fram,
+    // slik at «Venter på data» ikke står uriktig fast når forbindelsen ikke åpner
+    let sistData = Date.now();
+    const vakt = setInterval(()=>{
+      if(Date.now() - sistData > 12000){
+        document.getElementById("specInfo").textContent =
+          "Ingen svar fra tidtakeren. Sjekk at delingen står på, at begge enheter er på samme Wi-Fi (uten klientisolering/VPN), og at tidtakeren ikke er låst eller i bakgrunn.";
+      }
+      try{ if(c.open) c.send({ type:"ping" }); }catch(e){}
+    }, 5000);
+    c.on("open", ()=>{
+      sistData = Date.now();
+      document.getElementById("specInfo").textContent = "Tilkoblet tidtakeren ✓ – venter på løpsdata...";
+      try{ c.send({ type:"ping" }); }catch(e){}
+    });
     c.on("data", d => {
+      sistData = Date.now(); // v3.14: hjerteslag – alt som mottas viser at forbindelsen lever
       if(d && d.type==="race") renderSpectator(d);
       if(d && d.type==="history"){ specHistoryData = d.races; renderSpecHistory(); }
       if(d && d.type==="turnering"){ const el = document.getElementById("specTurn"); el.innerHTML = d.html || ""; oppdaterTurnVisning("specTurn", specLastPhase); } // v3.9: tabellene holdes skjult mens et heat pågår
       if(d && d.type==="club") renderClubHead(d);
     });
-    c.on("close", ()=>{ document.getElementById("specInfo").textContent = "Forbindelsen ble brutt. Kobler til på nytt...";
+    c.on("close", ()=>{ clearInterval(vakt); document.getElementById("specInfo").textContent = "Forbindelsen ble brutt. Kobler til på nytt...";
       setTimeout(()=>{ try{ sp.reconnect(); c.open && c.send({type:"hello"}); }catch(e){} }, 1500); });
   });
-  sp.on("error", e => { document.getElementById("specInfo").textContent = "Fant ingen tidtaking med kode " + code + ". Sjekk koden og prøv igjen."; });
+  sp.on("error", e => { document.getElementById("specInfo").textContent = "Fant ingen tidtaking med kode " + code + ". Sjekk koden og prøv igjen." });
 }
 
 // ---------- Kontrollmodus (mottaker med kommandoer) ----------
