@@ -80,139 +80,250 @@
       <li><b>Sikrest:</b> en egen klubbtelefon uten SIM som fast tidtaker kan aldri bli ringt opp.</li>
     </ul>
   </div>
+
+  <!-- v3.12: Oppsett-fanen er organisert i kollapsbare kort; kortene starter lukket.
+       Kortene med navn X har knappen btnKortX og innhold i kortXKropp (toggleKort/apneKort). -->
   <div class="card">
-    <h2 style="margin-top:0;">Bane og løp</h2>
-    <div class="row">
-      <div>
-        <label>Antall spor/baner</label>
-        <select id="laneCount" onchange="setLaneCount(+this.value)">
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4" selected>4</option>
-        </select>
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">🏁 Baner</h2>
+      <div class="row" style="margin:0;">
+        <span id="statusBaner" class="pill"></span>
+        <button id="btnKortBaner" onclick="toggleKort('Baner')">▼ Åpne</button>
       </div>
-      <div>
-        <label>Løpsmodus</label>
-        <select id="mode" onchange="updateModeUI()">
-          <option value="time">Tidsbasert (kjør så lenge du vil)</option>
-          <option value="laps">Rundebasert (fast antall runder)</option>
-        </select>
+    </div>
+    <div id="kortBanerKropp" style="display:none; margin-top:10px;">
+      <p class="info" style="margin-top:0;">Her legges banene inn med foto, sporantall og lengde. Banen til det kommende løpet velges i Løp-fanen, og feltene nedenfor gjelder den valgte banen.</p>
+      <div class="row">
+        <div>
+          <label>Bane som skal redigeres / ny bane</label>
+          <div class="row">
+            <input type="text" id="baneName" placeholder="Ny bane: skriv navn" style="min-width:130px;" onchange="registrerBane(this.value.trim()); renderBaneUI();" />
+            <span id="baneValgt" class="pill" style="display:none; cursor:pointer;" onclick="visBaneInput()" title="Trykk for å legge inn et nytt banenavn"></span>
+          </div>
+          <div class="info" style="margin-top:4px;">Velges en bane i Løp-fanen, følger den med hit. Trykk på «✓ navn» for å skrive inn et annet banenavn.</div>
+        </div>
       </div>
-      <div>
-        <label id="amountLabel">Antall minutter</label>
-        <input type="number" id="raceAmount" value="3" min="1" step="1" oninput="oppdaterStartModusTxt()" />
+      <div class="row" style="margin-top:6px;">
+        <label style="margin:0;">Spor i banen:</label>
+        <input type="number" id="baneSporAntall" min="1" max="8" style="width:60px;" onchange="lagreBaneData()" disabled />
+        <label style="margin:0;">Lengde (m):</label>
+        <input type="number" id="baneLengde" min="0" step="0.01" style="width:90px;" onchange="lagreBaneData()" disabled />
+        <button onclick="visBaneTabell()">📋 Baner-tabell</button>
       </div>
-      <div>
-        <label>Nedtelling (sek)</label>
-        <input type="number" id="countdown" value="6" min="1" max="10" />
+      <div class="info" id="baneRekordInfo" style="margin-top:6px;"></div>
+      <div style="margin-top:6px;">
+        <input type="file" id="baneFoto" accept="image/*" style="display:none;" onchange="baneFotoValgt(this)" />
+        <button id="btnBanefoto" onclick="document.getElementById('baneFoto').click()">📷 Legg til banefoto</button>
+        <button id="btnFotoSlett" onclick="slettBanefoto()" style="display:none;">Slett foto</button>
+        <button id="btnBaneSlett" class="danger" onclick="slettBane()" style="display:none;">🗑 Slett bane</button>
+        <img id="baneFotoPrev" alt="Banelayout" title="Trykk for å se banefotoet" onclick="visBanefoto()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
       </div>
-      <div>
-        <label>Klubb/arrangør (valgfritt)</label>
-        <input type="text" id="klubbNavn" placeholder="F.eks. Stabekk MK" style="min-width:130px;" onchange="saveKlubb()" />
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">🎪 Klubb og arrangør</h2>
+      <div class="row" style="margin:0;">
+        <span id="statusKlubb" class="pill"></span>
+        <button id="btnKortKlubb" onclick="toggleKort('Klubb')">▼ Åpne</button>
       </div>
-      <div>
-        <label>Klubblogo (valgfritt, vises på live-skjermen)</label>
-        <input type="file" id="klubbLogoFil" accept="image/*" style="display:none;" onchange="lastKlubbLogo(this)" />
-        <button onclick="document.getElementById('klubbLogoFil').click()">📷 Velg logo</button>
-        <button id="klubbLogoSlett" style="display:none;" onclick="slettKlubbLogo()">Slett logo</button>
-        <img id="klubbLogoPrev" alt="Klubblogo" style="display:none; height:36px; vertical-align:middle; margin-left:8px; border-radius:6px;" />
+    </div>
+    <div id="kortKlubbKropp" style="display:none; margin-top:10px;">
+      <div class="row">
+        <div>
+          <label>Klubb/arrangør (valgfritt)</label>
+          <input type="text" id="klubbNavn" placeholder="F.eks. Stabekk MK" style="min-width:130px;" onchange="saveKlubb()" />
+        </div>
+        <div>
+          <label>Klubblogo (valgfritt, vises på live-skjermen)</label>
+          <input type="file" id="klubbLogoFil" accept="image/*" style="display:none;" onchange="lastKlubbLogo(this)" />
+          <button onclick="document.getElementById('klubbLogoFil').click()">📷 Velg logo</button>
+          <button id="klubbLogoSlett" style="display:none;" onclick="slettKlubbLogo()">Slett logo</button>
+          <img id="klubbLogoPrev" alt="Klubblogo" style="display:none; height:36px; vertical-align:middle; margin-left:8px; border-radius:6px;" />
+        </div>
       </div>
-      <div>
-        <label>Velg bane / legg inn ny bane</label>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">👥 Førere, lag og biler</h2>
+      <div class="row" style="margin:0;">
+        <span id="statusForere" class="pill"></span>
+        <button id="btnKortForere" onclick="toggleKort('Forere')">▼ Åpne</button>
+      </div>
+    </div>
+    <div id="kortForereKropp" style="display:none; margin-top:10px;">
+      <p class="info" style="margin-top:0;">Fører og lag hører sammen; en fører kan kjøre ulike biler. Første gang du taster inn, lagres de her og kan hurtigvelges på sporene i Løp-fanen.</p>
+      <div class="row">
+        <div>
+          <label>Ny fører</label>
+          <input type="text" id="nyForer" placeholder="Navn" />
+        </div>
+        <div>
+          <label>Lag/team</label>
+          <input type="text" id="nyttLag" placeholder="F.eks. Stabekk MK" />
+        </div>
+        <div>
+          <label>Nytt bilmerke</label>
+          <input type="text" id="nyBil" placeholder="F.eks. Scalextric Mustang" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button class="primary" onclick="leggTilForer()">Legg til fører</button>
+        <button class="primary" onclick="leggTilBil()">Legg til bilmerke</button>
+      </div>
+      <div class="info" id="bibListe" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">📷 Kamera og soner</h2>
+      <div class="row" style="margin:0;">
+        <span id="statusKamera" class="pill"></span>
+        <button id="btnKortKamera" onclick="toggleKort('Kamera')">▼ Åpne</button>
+      </div>
+    </div>
+    <div id="kortKameraKropp" style="display:none; margin-top:10px;">
+      <div class="row">
+        <button class="primary" onclick="startCamera()">Slå på kamera</button>
+        <button id="btnCamOff" onclick="stopCamera()" style="display:none;">⏹ Slå av kamera</button>
+        <button id="btnTorch" onclick="toggleTorch()" style="display:none;">💡 Lys på</button>
+        <button onclick="toggleSim()" id="simBtn">Simulator: AV</button>
+        <button onclick="testSounds()">🔊 Test lyd</button>
+        <span id="camStatus" class="pill"></span>
+      </div>
+      <p class="info" style="margin-top:8px;">
+        Når kameraet er på: velg bil under «Tegn sone», og dra med fingeren over bilens spor der den krysser mållinjen. Gjør dette for hver bil.
+      </p>
+      <div id="videoWrap" style="display:none; margin-top:10px;">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="zoneCanvas"></canvas>
+      </div>
+      <div id="simArea" style="display:none; margin-top:10px;">
+        <label>Simulator (test uten kamera): tap på knappen eller tast 1-4 på tastaturet for å registrere runde</label>
+        <div class="row" style="justify-content:space-between;">
+          <div class="big" id="simClock" style="color:#9fb3d1;">00:00.0</div>
+          <div id="simInfo" class="info"></div>
+        </div>
+        <div class="row" id="simBtns"></div>
+      </div>
+      <div class="card" id="zoneCard" style="display:none; margin-top:12px; background:#111722;">
+        <h2 style="margin-top:0;">Tegn sone</h2>
+        <div class="row" id="lanePick"></div>
         <div class="row">
-          <select id="banePick" style="min-width:130px;" onchange="baneVelg()"></select>
-          <input type="text" id="baneName" placeholder="Ny bane: skriv navn" style="min-width:130px;" onchange="registrerBane(this.value.trim()); renderBaneUI();" />
-          <span id="baneValgt" class="pill" style="display:none; cursor:pointer;" onclick="visBaneInput()" title="Trykk for å legge inn et nytt banenavn"></span>
+          <label style="margin:0;">Sonejustering:</label>
+          <button id="modeDraw" onclick="setZoneMode('draw')">✏️ Tegn ny</button>
+          <button id="modeMove" onclick="setZoneMode('move')">✥ Flytt</button>
         </div>
-        <div style="margin-top:6px;">
-          <input type="file" id="baneFoto" accept="image/*" style="display:none;" onchange="baneFotoValgt(this)" />
-          <button id="btnBanefoto" onclick="document.getElementById('baneFoto').click()">📷 Legg til banefoto</button>
-          <button id="btnFotoSlett" onclick="slettBanefoto()" style="display:none;">Slett foto</button>
-          <button id="btnBaneSlett" class="danger" onclick="slettBane()" style="display:none;">🗑 Slett bane</button>
-          <img id="baneFotoPrev" alt="Banelayout" title="Trykk for å se banefotoet" onclick="visBanefoto()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
+        <label>Følsomhet (lavere verdi = mer følsom): <span id="sensVal">30</span></label>
+        <input type="range" id="sens" min="5" max="80" value="30" style="width:100%" oninput="state.sens=+this.value; document.getElementById('sensVal').textContent=this.value; saveSetup()" />
+        <div style="margin-top:10px;">
+          <button id="btnZoneTest" onclick="toggleZoneTest()">🧪 Test soner</button>
         </div>
+        <div id="zoneTestUI" style="display:none;"></div>
       </div>
-    </div>
-    <div class="card" style="margin:12px 0 0; background:#111722;">
-      <label>Banens spor: velg fører og bil for hvert spor</label>
-      <div id="carNames"></div>
     </div>
   </div>
 
-  <div class="card">
-    <h2 style="margin-top:0;">Førere, lag og biler</h2>
-    <p class="info" style="margin-top:0;">Fører og lag hører sammen; en fører kan kjøre ulike biler. Første gang du taster inn, lagres de her og kan hurtigvelges på sporene over.</p>
-    <div class="row">
-      <div>
-        <label>Ny fører</label>
-        <input type="text" id="nyForer" placeholder="Navn" />
-      </div>
-      <div>
-        <label>Lag/team</label>
-        <input type="text" id="nyttLag" placeholder="F.eks. Stabekk MK" />
-      </div>
-      <div>
-        <label>Nytt bilmerke</label>
-        <input type="text" id="nyBil" placeholder="F.eks. Scalextric Mustang" />
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">📡 Deling</h2>
+      <div class="row" style="margin:0;">
+        <span id="statusDeling" class="pill">Deling av</span>
+        <button id="btnKortDeling" onclick="toggleKort('Deling')">▼ Åpne</button>
       </div>
     </div>
-    <div class="row" style="margin-top:8px;">
-      <button class="primary" onclick="leggTilForer()">Legg til fører</button>
-      <button class="primary" onclick="leggTilBil()">Legg til bilmerke</button>
-    </div>
-    <div class="info" id="bibListe" style="margin-top:10px;"></div>
-  </div>
-
-  <div class="card">
-    <h2 style="margin-top:0;">Kamera og soner</h2>
-    <button class="primary" onclick="startCamera()">Slå på kamera</button>
-    <button id="btnCamOff" onclick="stopCamera()" style="display:none;">⏹ Slå av kamera</button>
-    <button id="btnTorch" onclick="toggleTorch()" style="display:none;">💡 Lys på</button>
-    <button onclick="toggleSim()" id="simBtn">Simulator: AV</button>
-    <button onclick="testSounds()">🔊 Test lyd</button>
-    <span id="camStatus" class="pill"></span>
-    <p class="info" style="margin-top:8px;">
-      Når kameraet er på: velg bil under «Tegn sone», og dra med fingeren over bilens spor der den krysser mållinjen. Gjør dette for hver bil.
-    </p>
-    <div id="videoWrap" style="display:none; margin-top:10px;">
-      <video id="video" playsinline muted autoplay></video>
-      <canvas id="zoneCanvas"></canvas>
-    </div>
-    <div id="simArea" style="display:none; margin-top:10px;">
-      <label>Simulator (test uten kamera): tap på knappen eller tast 1-4 på tastaturet for å registrere runde</label>
-      <div class="row" style="justify-content:space-between;">
-        <div class="big" id="simClock" style="color:#9fb3d1;">00:00.0</div>
-        <div id="simInfo" class="info"></div>
+    <div id="kortDelingKropp" style="display:none; margin-top:10px;">
+      <p class="info" style="margin-top:0;">På den andre enheten: åpne samme adresse i Safari og tast koden under (eller legg til hjem-skjermen med <b>?se=KODE</b> bak adressen). Skjermen viser klokken, rundetelling og beste rundetid for alle bilene, live. Samme kode kan også brukes som <b>kontroll-enhet</b> som starter og styrer løpene.</p>
+      <div class="row">
+        <button class="primary" onclick="startShare()">Start deling</button>
+        <button onclick="stopShare()">Stopp deling</button>
+        <span id="shareStatus" class="pill">Deling av</span>
       </div>
-      <div class="row" id="simBtns"></div>
+      <div class="row" style="margin-top:10px; border-top:1px solid #263043; padding-top:10px;">
+        <label style="margin:0;">Se live som skjerm: skriv inn kode</label>
+        <input type="text" id="specCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
+        <button onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label style="margin:0;">Bruk som kontroll-enhet (start/styr løp): skriv inn kode</label>
+        <input type="text" id="ctrlCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
+        <button onclick="joinControl(document.getElementById('ctrlCodeInput').value)">Koble til</button>
+      </div>
     </div>
   </div>
 
-  <div class="card" id="zoneCard" style="display:none;">
-    <h2 style="margin-top:0;">Tegn sone</h2>
-    <div class="row" id="lanePick"></div>
-    <div class="row">
-      <label style="margin:0;">Sonejustering:</label>
-      <button id="modeDraw" onclick="setZoneMode('draw')">✏️ Tegn ny</button>
-      <button id="modeMove" onclick="setZoneMode('move')">✥ Flytt</button>
+  <div class="card" style="margin-top:12px;">
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">💾 Sikkerhetskopi</h2>
+      <div class="row" style="margin:0;">
+        <span id="statusBackup" class="pill"></span>
+        <button id="btnKortSikkerhetskopi" onclick="toggleKort('Sikkerhetskopi')">▼ Åpne</button>
+      </div>
     </div>
-    <label>Følsomhet (lavere verdi = mer følsom): <span id="sensVal">30</span></label>
-    <input type="range" id="sens" min="5" max="80" value="30" style="width:100%" oninput="state.sens=+this.value; document.getElementById('sensVal').textContent=this.value; saveSetup()" />
-    <label>Minimumstid mellom runder (sek)</label>
-    <input type="number" id="minLap" value="2" step="0.5" min="0.5" />
-    <div style="margin-top:10px;">
-      <button id="btnZoneTest" onclick="toggleZoneTest()">🧪 Test soner</button>
+    <div id="kortSikkerhetskopiKropp" style="display:none; margin-top:10px;">
+      <div class="row">
+        <button class="primary" onclick="exportAllData()">⬇ Sikkerhetskopi (alle data)</button>
+        <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
+      </div>
+      <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall og lengde, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen.</p>
     </div>
-    <div id="zoneTestUI" style="display:none;"></div>
   </div>
-
   <div style="margin-bottom:20px;">
     <button class="primary" onclick="gotoRace()">Til løp →</button>
   </div>
 </div>
 
 <div id="viewRace" style="display:none;">
+  <div class="card">
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2 style="margin:0;">🏁 Løpsoppsett</h2>
+      <button id="btnKortLopOppsett" onclick="toggleKort('LopOppsett')">▲ Lukk</button>
+    </div>
+    <div id="kortLopOppsettKropp" style="margin-top:10px;">
+      <div class="row">
+        <div>
+          <label>Bane for løpet</label>
+          <select id="banePick" style="min-width:130px;" onchange="baneVelg()"></select>
+        </div>
+        <div>
+          <label>Antall spor/baner</label>
+          <select id="laneCount" onchange="setLaneCount(+this.value)">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4" selected>4</option>
+          </select>
+        </div>
+        <div>
+          <label>Løpsmodus</label>
+          <select id="mode" onchange="updateModeUI()">
+            <option value="time">Tidsbasert (kjør så lenge du vil)</option>
+            <option value="laps">Rundebasert (fast antall runder)</option>
+          </select>
+        </div>
+        <div>
+          <label id="amountLabel">Antall minutter</label>
+          <input type="number" id="raceAmount" value="3" min="1" step="1" oninput="oppdaterStartModusTxt()" />
+        </div>
+        <div>
+          <label>Nedtelling (sek)</label>
+          <input type="number" id="countdown" value="6" min="1" max="10" />
+        </div>
+        <div>
+          <label>Minste rundetid (sek)</label>
+          <input type="number" id="minLap" value="2" step="0.5" min="0.5" />
+        </div>
+      </div>
+      <div class="card" style="margin:12px 0 0; background:#111722;">
+        <label>Banens spor: velg fører og bil for hvert spor</label>
+        <div id="carNames"></div>
+      </div>
+    </div>
+  </div>
   <div class="card">
     <div class="row" style="justify-content:space-between;">
       <div>
@@ -244,25 +355,6 @@
     <div id="countFalse" style="display:none; margin-top:18px; font-size:1.3rem; font-weight:700; color:#f87171; text-align:center;"></div>
   </div>
   <div id="lanesLive"></div>
-  <div class="card">
-    <h2 style="margin-top:0;">📡 Del live på en annen enhet (f.eks. iPad)</h2>
-    <p class="info">På den andre enheten: åpne samme adresse i Safari og tast koden under (eller legg til hjem-skjermen med <b>?se=KODE</b> bak adressen). Skjermen viser klokken, rundetelling og beste rundetid for alle bilene, live. Samme kode kan også brukes som <b>kontroll-enhet</b> som starter og styrer løpene.</p>
-    <div class="row">
-      <button class="primary" onclick="startShare()">Start deling</button>
-      <button onclick="stopShare()">Stopp deling</button>
-      <span id="shareStatus" class="pill">Deling av</span>
-    </div>
-    <div class="row" style="margin-top:10px; border-top:1px solid #263043; padding-top:10px;">
-      <label style="margin:0;">Se live som skjerm: skriv inn kode</label>
-      <input type="text" id="specCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-      <button onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til</button>
-    </div>
-    <div class="row" style="margin-top:10px;">
-      <label style="margin:0;">Bruk som kontroll-enhet (start/styr løp): skriv inn kode</label>
-      <input type="text" id="ctrlCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-      <button onclick="joinControl(document.getElementById('ctrlCodeInput').value)">Koble til</button>
-    </div>
-  </div>
 </div>
 
 <div id="viewResults" style="display:none;">
@@ -288,6 +380,7 @@
   <div class="card">
     <div class="row">
       <button class="primary" onclick="exportCSV()">Eksporter samlet CSV</button>
+      <button onclick="visBaneTabell()">📋 Baner-tabell</button>
       <button class="danger" onclick="clearHistory()">Slett all historikk</button>
     </div>
     <div class="row" style="margin-top:10px; border-top:1px solid #263043; padding-top:10px;">
@@ -295,7 +388,7 @@
       <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importAllData(this)" />
     </div>
-    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
+    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall og lengde, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
     <div id="historyList" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -450,6 +543,20 @@
   </div>
 </div>
 
+<div id="baneTabellView" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:60; overflow:auto; padding:20px;" onclick="if(event.target===this) closeBaneTabell()">
+  <div class="card" style="max-width:920px; margin:0 auto;">
+    <div class="row" style="justify-content:space-between;">
+      <h2 style="margin:0;">📋 Baner</h2>
+      <button onclick="closeBaneTabell()">✖ Lukk</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button onclick="printBaneTabell()">🖨 Skriv ut / lagre som PDF</button>
+      <button onclick="kopierBaneTabell()">📋 Kopier som tekst</button>
+    </div>
+    <div id="baneTabellInnhold" style="margin-top:10px;"></div>
+  </div>
+</div>
+
 <div id="globalMsg"></div>
 
 <script>
@@ -601,7 +708,7 @@ function setLaneCount(n){
   const old = state.zones;
   state.zones = [];
   for(let i=0;i<n;i++) state.zones.push(old[i] || null);
-  renderCarNames(); renderLanePick(); drawZones(); buildSimBtns(); saveSetup();
+  renderCarNames(); renderLanePick(); drawZones(); buildSimBtns(); saveSetup(); oppdaterKortStatus();
   if(zoneTest){ zoneTest = { counts:new Array(state.laneCount).fill(0), lastTrig:new Array(state.laneCount).fill(-1e9), lastFlash:new Array(state.laneCount).fill(-1e9), d:new Array(state.laneCount).fill(0), lastUi:-1e9 }; renderZoneTest(); }
 }
 
@@ -637,7 +744,7 @@ async function startCamera(){
     document.getElementById("videoWrap").style.display = "block";
     document.getElementById("zoneCard").style.display = "block";
     document.getElementById("btnCamOff").style.display = "";
-    document.getElementById("camStatus").textContent = "Kamera PÅ";
+    document.getElementById("camStatus").textContent = "Kamera PÅ"; apneKort("Kamera"); oppdaterKortStatus();
     fitZoneCanvas();
     startDetectionLoop();
   }catch(e){
@@ -675,7 +782,7 @@ function stopCamera(){
   document.getElementById("zoneCard").style.display = "none";
   document.getElementById("btnCamOff").style.display = "none";
   document.getElementById("btnTorch").style.display = "none";
-  document.getElementById("camStatus").textContent = "Kamera AV";
+  document.getElementById("camStatus").textContent = "Kamera AV"; oppdaterKortStatus();
 }
 // deaktiver kameraet når appen avsluttes eller siden lukkes
 window.addEventListener("pagehide", stopCamera);
@@ -787,6 +894,7 @@ function saveKlubb(){
   saveSetup();
   broadcastState(true);
   broadcastClub();
+  oppdaterKortStatus();
 }
 // klubblogo: lest inn, skalert ned (maks 400 px) og lagret som dataURL
 function lastKlubbLogo(inp){
@@ -823,7 +931,7 @@ function oppdaterLogoUI(){
   if(state.clubLogo){ p.src = state.clubLogo; p.style.display = "inline"; if(s) s.style.display = ""; }
   else { p.removeAttribute("src"); p.style.display = "none"; if(s) s.style.display = "none"; }
 }
-// tips-kortet i Oppsett-fanen (over «Bane og løp»), starter skjult
+// tips-kortet i Oppsett-fanen (øverst i fanen), starter skjult
 function toggleTips(){
   const el = document.getElementById("tipsCard");
   if(el) el.style.display = el.style.display === "none" ? "block" : "none";
@@ -1091,16 +1199,62 @@ window.addEventListener("keydown", (e)=>{
 function toggleSim(){
   state.sim = !state.sim;
   document.getElementById("simBtn").textContent = "Simulator: " + (state.sim?"PÅ":"AV");
-  document.getElementById("simArea").style.display = state.sim ? "block" : "none";
+  document.getElementById("simArea").style.display = state.sim ? "block" : "none"; apneKort("Kamera");
   buildSimBtns();
 }
 
 // ---------- Løp ----------
 function gotoRace(){ showTab("race"); }
 
+// ---------- v3.12: kollapsbare kort i Oppsett-fanen ----------
+// Kortnavnet X svarer til knappen btnKortX og innholdselementet kortXKropp.
+// Kortene i Oppsett-fanen starter alltid lukket; Løpsoppsett-kortet i Løp-fanen starter åpent.
+function toggleKort(navn){
+  const kropp = document.getElementById("kort"+navn+"Kropp");
+  const btn = document.getElementById("btnKort"+navn);
+  if(!kropp) return;
+  const apen = kropp.style.display !== "none";
+  kropp.style.display = apen ? "none" : "block";
+  if(btn) btn.textContent = apen ? "▼ Åpne" : "▲ Lukk";
+}
+function apneKort(navn){
+  const kropp = document.getElementById("kort"+navn+"Kropp");
+  const btn = document.getElementById("btnKort"+navn);
+  if(!kropp) return;
+  kropp.style.display = "block";
+  if(btn) btn.textContent = "▲ Lukk";
+}
+// statuslinje per kort i Oppsett-fanen: viser tilstanden uten å åpne kortene
+function oppdaterKortStatus(){
+  const set = (id, txt)=>{ const el = document.getElementById(id); if(el) el.textContent = txt; };
+  const b = loadBaner(), bib = loadBib();
+  const navn = (document.getElementById("baneName").value || "").trim();
+  set("statusBaner", b.length ? (b.length + (b.length===1 ? " bane" : " baner") + (navn ? " · valgt: " + navn : "")) : "Ingen baner");
+  set("statusKlubb", state.club || "Ikke satt");
+  set("statusForere", bib.forere.length + (bib.forere.length===1 ? " fører" : " førere") + " · " + bib.biler.length + (bib.biler.length===1 ? " bil" : " biler"));
+  const soner = (state.zones || []).filter(z=>z).length;
+  set("statusKamera", (state.camRunning ? "Kamera PÅ" : "Kamera av") + " · soner " + soner + "/" + state.laneCount);
+  set("statusDeling", sharePeer ? ("Deling på" + (shareCode ? ": " + shareCode : "")) : "Deling av");
+  let ant = 0;
+  try{ ant = loadHistory().length; }catch(e){}
+  set("statusBackup", ant + " løp i historikken");
+}
+
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.12", date:"29.12.2026", items:[
+    "Oppsett-fanen er organisert i kollapsbare kort (🏁 Baner, 🎪 Klubb og arrangør, 👥 Førere/lag/biler, 📷 Kamera og soner, 📡 Deling, 💾 Sikkerhetskopi) med statuslinje per kort – kortene starter lukket og viser tilstanden i overskriften",
+    "Øktens løpsvalg ligger nå øverst i Løp-fanen («🏁 Løpsoppsett»): bane for løpet, antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fordeling av fører og bil per spor – klar rett før start",
+    "Deling av live-skjerm og kontroll-enhet er flyttet fra Løp-fanen til kortet «📡 Deling» i Oppsett-fanen",
+    "Sikkerhetskopi og gjenoppretting ligger i kortet «💾 Sikkerhetskopi» i Oppsett-fanen og fortsatt i Historikk-fanen",
+    "Klubbnavn og klubblogo ligger i kortet «🎪 Klubb og arrangør» i Oppsett-fanen"
+  ]},
+  { v:"v3.11", date:"29.12.2026", items:[
+    "Baner har nå tilhørende data: antall spor og lengde i meter kan legges inn per bane i Oppsett-fanen, og de følger med i sikkerhetskopien",
+    "Banens rekord vises i Oppsett-fanen: beste rundetid, hvilket spor den ble kjørt på, fører og dato – og med banens lengde oppgitt også gjennomsnittsfarten i km/t med 2 desimaler i parentes bak tiden",
+    "Ny «📋 Baner-tabell» (i Historikk-fanen og på banekortet): oversikt over alle baner med foto, spor, lengde, banerekord med spor og fart, fører og dato – klar for utskrift/PDF eller kopiering som tekst for deling"
+  ]},
   { v:"v3.10", date:"28.12.2026", items:[
     "Etter målgang ligger tabellen for det siste kjørte heatet nå alltid øverst – på tidtakerens Turnering-fane, kontrollenheten og live-skjermen – slik at resultatet av siste løp vises først, før poengtabellene og de eldre heatene (gjelder kvalifisering og finaler)"
   ]},
@@ -1437,7 +1591,7 @@ const HELP_HTML = `
 <ol>
   <li>Fanen <b>Oppsett</b> → «Slå på kamera». Legg telefonen i stativ med utsyn over mållinjen.</li>
   <li>Velg bil i «Tegn sone»-raden og dra med fingeren der bilen krysser mållinjen. Gjenta for hver bil.</li>
-  <li>Juster «Følsomhet» (lavere = mer følsom) og «Minimumstid mellom runder» (standard 2 sek).</li>
+  <li>Juster «Følsomhet» i Oppsett-fanen (lavere = mer følsom) og «Minste rundetid» i Løp-fanen (standard 2 sek).</li>
   <li>Trykk «🧪 Test soner» for å prøve triggingen uten å starte løp: kjør bilene forbi mållinjen og se bevegelsen per spor live mot terskelen (rød strek). Ved hver registrert passering blinker hele raden i sporfargen og et stort banner i sporfargen vises («🏁 PASSERING · spornavn»), i tillegg til lyd og passeringsteller. Juster følsomheten mens bilene kjører. Ingenting lagres i historikken.</li>
 </ol>
 <p>Hele oppsettet (soner, følsomhet, minstetid, lysvalg, spor og navn) lagres varig og gjenopprettes automatisk ved neste oppstart.</p>
@@ -1450,12 +1604,13 @@ const HELP_HTML = `
 </ol>
 
 <h3>4. Før løpet</h3>
+<p>Øktens valg – bane for løpet, antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fører og bil per spor – ligger øverst i <b>Løp</b>-fanen («🏁 Løpsoppsett»). Varige ting ligger i kort i <b>Oppsett</b>-fanen: baner, klubb og arrangør, fører- og bilbibliotek, kamera og soner, deling og sikkerhetskopi. Kortene starter lukket og viser statusen sin i overskriften; trykk «▼ Åpne».</p>
 <ul>
   <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 måtte alle spor ha både fører og bil; fra v3.7 deaktiveres tomme spor i stedet – minst 2 spor må være besatt, og de øvrige kjøres ikke og trenger ingen sone.</li>
   <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
-  <li><b>Bane:</b> «Velg bane / legg inn ny bane». Velges en lagret bane, vises en hake «✓ navn» som bekrefter at dette er gjeldende bane. Nye baner skrives inn i tekstfeltet. Banefoto kan legges til (trykk på fotoet for fullskjerm, bytte eller slette). Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
-  <li><b>Klubb/arrangør:</b> valgfritt navn som vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
+  <li><b>Bane:</b> velges i Løp-fanen («Bane for løpet»); velges en lagret bane, vises en hake «✓ navn» i Oppsett-fanens banekort som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i kortet «🏁 Baner» i Oppsett-fanen (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
+  <li><b>Klubb/arrangør:</b> valgfritt navn (og klubblogo) som legges inn i kortet «🎪 Klubb og arrangør» i Oppsett-fanen; vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
 </ul>
 
 <h3>5. Under løpet: startlys, GO! og falskstart</h3>
@@ -1501,7 +1656,7 @@ const HELP_HTML = `
 <h3>10. Live-skjerm på iPad, PC eller smart-TV</h3>
 <p>Som skjerm kan enhver enhet med moderne nettleser brukes: iPad, PC, nettbrett og smart-TV som kan vise vanlige nettsider. På en smart-TV: åpne appens adresse i TV-ens nettleser og tast delingskoden, eller bruk ?se=KODE-adressen direkte (enklest, slipper tastatur).</p>
 <ol>
-  <li>Fanen Løp → «Start deling» → noter koden (fire bokstaver, f.eks. NRSA).</li>
+  <li>På tidtakeren: Oppsett-fanen → kortet «📡 Deling» → «Start deling» → noter koden (fire bokstaver, f.eks. NRSA).</li>
   <li>På iPad: åpne samme adresse, tast koden i «Se live som skjerm» → «Koble til». Skjermen viser tid, rundetelling og beste runde for alle, live.</li>
   <li>Enklest: legg til hjem-skjermen med ?se=KODE bak adressen, da starter skjermen direkte.</li>
 </ol>
@@ -1510,7 +1665,7 @@ const HELP_HTML = `
 <h3>10b. Kontroll-enhet: styr løpene fra mobil, iPad eller Mac/PC (nytt i 2.0)</h3>
 <p>En kontroll-enhet starter og styrer løpene på avstand, mens tidtakeren (mobil med kamera) står i stativet og rører ingenting underveis. Kontroll-enheten kan være en mobil, iPad eller Mac/PC med nettleser – samme krav som live-skjermen (moderne nettleser og samme Wi-Fi).</p>
 <ol>
-  <li>På tidtakeren: Oppsett-fanen → «Start deling» → noter koden.</li>
+  <li>På tidtakeren: Oppsett-fanen → kortet «📡 Deling» → «Start deling» → noter koden.</li>
   <li>På kontroll-enheten: åpne samme adresse, tast koden i «Bruk som kontroll-enhet» → «Koble til». Eller legg til hjem-skjermen med <b>?kontroll=KODE</b> bak adressen.</li>
   <li>Kontrollvisningen viser klokke, status og rundetall per bil, live. Knappene: <b>🏁 Start</b> (bruker oppsettet på tidtakeren: modus, lengde, nedtelling og bane), <b>🎯 Mål nå</b>, <b>🏋 Treningsmodus</b>, <b>↺ Nullstill</b> (trening) og <b>✖ Avbryt</b>.</li>
   <li>Tidtakeren bekrefter hver kommando med en statusmelding på kontrollenheten. Kamera, soner, resultater og historikk holdes på tidtakeren.</li>
@@ -1571,7 +1726,7 @@ const HELP_HTML = `
 </ul>
 
 <h3>15. Klargjør telefonen før løpet (unngå avbrudd)</h3>
-<p>Tipskortet «💡 Klargjør telefonen før løpet» ligger i <b>Oppsett</b>-fanen, rett over «Bane og løp»; trykk «💡 Tips: Klargjør telefonen for løp» for å åpne det og ✕ for å lukke. Innkommende samtaler og varsler kan ikke blokkeres fra appen, men dette gjør telefonen løpsklar:</p>
+<p>Tipskortet «💡 Klargjør telefonen før løpet» ligger øverst i <b>Oppsett</b>-fanen; trykk «💡 Tips: Klargjør telefonen for løp» for å åpne det og ✕ for å lukke. Innkommende samtaler og varsler kan ikke blokkeres fra appen, men dette gjør telefonen løpsklar:</p>
 <ul>
   <li><b>Flymodus på, deretter Wi-Fi på igjen:</b> blokkerer samtaler og SMS, men live-skjermen virker fortsatt. Har abonnementet Wi-Fi-samtale, slå det av i innstillinger.</li>
   <li><b>Aktiver ikke-forstyrr/fokus</b> til løpet er over, og slå av vekkelarmer.</li>
@@ -2486,14 +2641,14 @@ function saveRecs(r){ memRecs = r; if(storageOK()) saveJSON(REC_KEY, r); }
 function registrerBane(navn){
   if(!navn) return;
   const b = loadBaner();
-  if(!b.some(x=>x.navn===navn)){ b.push({navn, foto:null, spor: state.laneCount}); // v3.0: antall spor i banen lagres på banen
+  if(!b.some(x=>x.navn===navn)){ b.push({navn, foto:null, spor: state.laneCount, lengdeM: null}); // v3.0: antall spor i banen lagres på banen · v3.11: lengde i meter
   b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); saveBaner(b); }
   renderBaneUI();
 }
 function baneVelg(){
   const sel = document.getElementById("banePick");
   const v = sel.value;
-  if(v === "__ny"){ sel.value = ""; visBaneInput(); return; }
+  if(v === "__ny"){ sel.value = ""; showTab("setup"); apneKort("Baner"); visBaneInput(); return; }
   if(v){ document.getElementById("baneName").value = v; renderBaneUI(); }
 }
 // vis inntastingsfeltet for et nytt banenavn (og skjul haken)
@@ -2502,6 +2657,101 @@ function visBaneInput(){
   const chip = document.getElementById("baneValgt");
   if(inp){ inp.style.display = ""; inp.value = ""; inp.focus(); }
   if(chip) chip.style.display = "none";
+}
+// ---------- v3.11: banedata (spor, lengde), banerekord med fart og baner-tabell ----------
+function lagreBaneData(){
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const b = loadBaner(); const t = b.find(x=>x.navn===navn);
+  if(!t){ msg("Velg en lagret bane først – spor og lengde lagres på banen.", "err"); return; }
+  const sa = document.getElementById("baneSporAntall"), le = document.getElementById("baneLengde");
+  const sp = sa ? parseInt(sa.value, 10) : NaN;
+  if(sp >= 1) t.spor = sp;
+  if(le){
+    const lm = parseFloat(String(le.value).replace(",", "."));
+    t.lengdeM = (lm > 0) ? lm : null;
+  }
+  saveBaner(b); renderBaneUI();
+  msg("Banedata for «" + navn + "» er lagret.", "ok");
+}
+// banens rekord: beste rundetid på banen, med spor, fører og dato (v3.11)
+function baneRekordInfo(t){
+  const tr = loadRecs()[t.navn];
+  if(!tr) return null;
+  const sporer = Object.keys(tr.spor||{}).map(k=>({ spor:+k, ms:tr.spor[k].ms, forer:tr.spor[k].forer, dato:tr.spor[k].dato }));
+  if(sporer.length){
+    const best = sporer.reduce((a,b)=>b.ms<a.ms?b:a);
+    if(!tr.banerekord || best.ms <= tr.banerekord.ms) return { ms:best.ms, spor:best.spor, forer:best.forer, dato:best.dato };
+  }
+  if(tr.banerekord) return { ms:tr.banerekord.ms, spor:null, forer:tr.banerekord.forer, dato:tr.banerekord.dato };
+  return null;
+}
+// gjennomsnittsfart i km/t med 2 desimaler – bare når banens lengde er oppgitt
+function baneFartKmt(lengdeM, ms){
+  if(!(lengdeM > 0) || !(ms > 0)) return null;
+  return (lengdeM / (ms/1000) * 3.6).toFixed(2);
+}
+function baneRekordStreng(t){
+  const r = baneRekordInfo(t); if(!r) return null;
+  const fart = baneFartKmt(t.lengdeM, r.ms);
+  return fmtLap(r.ms) + (fart ? " (" + fart + " km/t)" : "") +
+    " · " + (r.spor!=null ? "Spor " + (r.spor+1) : "spor ukjent") +
+    " · " + (r.forer || "-") + (r.dato ? " · " + new Date(r.dato).toLocaleDateString("nb-NO") : "");
+}
+// tabell over alle baner med tilhørende data (v3.11)
+function baneTabellHTML(){
+  const baner = loadBaner();
+  const rader = baner.map(t=>{
+    const r = baneRekordInfo(t);
+    const fart = r ? baneFartKmt(t.lengdeM, r.ms) : null;
+    return `<tr>
+      <td>${t.foto ? `<img src="${t.foto}" alt="Banelayout" style="max-width:120px; border-radius:8px; display:block;" />` : "-"}</td>
+      <td><b>${esc(t.navn)}</b></td>
+      <td>${t.spor || "-"}</td>
+      <td>${t.lengdeM ? String(t.lengdeM).replace(".", ",") + " m" : "-"}</td>
+      <td>${r ? esc(fmtLap(r.ms)) + (fart ? ` (${fart} km/t)` : "") : "ingen ennå"}</td>
+      <td>${r && r.spor!=null ? "Spor " + (r.spor+1) : "-"}</td>
+      <td>${r ? esc(r.forer || "-") : "-"}</td>
+      <td>${r && r.dato ? new Date(r.dato).toLocaleDateString("nb-NO") : "-"}</td>
+    </tr>`;
+  }).join("");
+  return `<table style="width:100%; border-collapse:collapse; font-size:.9rem;">
+    <tr style="text-align:left;"><th>Foto</th><th>Bane</th><th>Spor</th><th>Lengde</th><th>Banerekord</th><th>Kjørt på spor</th><th>Fører</th><th>Dato</th></tr>
+    ${rader}</table>`;
+}
+function visBaneTabell(){
+  if(!loadBaner().length){ msg("Ingen baner er lagret ennå.", "err"); return; }
+  document.getElementById("baneTabellInnhold").innerHTML = baneTabellHTML();
+  document.getElementById("baneTabellView").style.display = "block";
+}
+function closeBaneTabell(){ document.getElementById("baneTabellView").style.display = "none"; }
+function printBaneTabell(){
+  document.getElementById("printSheet").innerHTML =
+    '<div style="font-family:system-ui, sans-serif; color:#111;">' +
+    '<h2 style="margin:0 0 10px;">📋 Baner' + (state.club ? " · " + esc(state.club) : "") + '</h2>' +
+    baneTabellHTML() +
+    '<div style="margin-top:30px; color:#555; font-size:.8rem;">Generert av Bilbane PRO ' + APP_VERSION + ' · ' + new Date().toLocaleString("nb-NO") + '</div></div>';
+  try{ window.print(); msg("Velg «Skriv ut» og deretter «Lagre som PDF» i utskriftsdialogen.", "ok"); }
+  catch(e){ msg("Utskrift startet ikke automatisk. Åpne menyen → Skriv ut manuelt.", "err"); }
+}
+function baneTabellTekst(){
+  const baner = loadBaner();
+  const linjer = baner.map(t=>{
+    const r = baneRekordInfo(t);
+    const fart = r ? baneFartKmt(t.lengdeM, r.ms) : null;
+    return t.navn + " · " + (t.spor || "-") + " spor · " +
+      (t.lengdeM ? String(t.lengdeM).replace(".", ",") + " m" : "lengde ukjent") +
+      " · rekord: " + (r
+        ? fmtLap(r.ms) + (fart ? " (" + fart + " km/t)" : "") + (r.spor!=null ? " på spor " + (r.spor+1) : "") + " av " + (r.forer || "-")
+        : "ingen ennå");
+  });
+  return "🏁 Baner" + (state.club ? " · " + state.club : "") + "\n" + linjer.join("\n");
+}
+function kopierBaneTabell(){
+  const ta = document.createElement("textarea");
+  ta.value = baneTabellTekst(); document.body.appendChild(ta); ta.focus(); ta.select();
+  let okk = false; try{ okk = document.execCommand("copy"); }catch(e){}
+  ta.remove();
+  msg(okk ? "Banetabellen er kopiert – lim den inn der du vil dele den." : "Klarte ikke kopiere automatisk – bruk utskrift eller del som bilde i stedet.", okk ? "ok" : "err");
 }
 function renderBaneUI(){
   const b = loadBaner();
@@ -2518,6 +2768,12 @@ function renderBaneUI(){
   const bf = document.getElementById("btnBanefoto");
   const bs = document.getElementById("btnBaneSlett");
   if(bs) bs.style.display = t ? "" : "none";
+  // v3.11: redigerbare banedata (spor og lengde) og visning av banens rekord med fart
+  const sa = document.getElementById("baneSporAntall"), le = document.getElementById("baneLengde");
+  if(sa){ sa.value = t && t.spor ? String(t.spor) : ""; sa.disabled = !t; }
+  if(le){ le.value = t && t.lengdeM ? String(t.lengdeM).replace(".", ",") : ""; le.disabled = !t; }
+  const ri = document.getElementById("baneRekordInfo");
+  if(ri){ const rs = t ? baneRekordStreng(t) : null; ri.textContent = t ? "Banerekord: " + (rs || "ingen ennå") : ""; }
   // er en lagret bane valgt, vis en hake i stedet for å gjenta navnet i tekstfeltet
   const chip = document.getElementById("baneValgt");
   if(chip && inp){
@@ -2534,6 +2790,7 @@ function renderBaneUI(){
     if(bf) bf.textContent = "📷 Legg til banefoto";
     img.title = "";
   }
+  oppdaterKortStatus();
 }
 // skaler bildet ned i appen (maks bredde, JPEG), lagrer bare den lille utgaven
 function downscaleImage(file, maxW, cb){
@@ -2555,7 +2812,7 @@ function baneFotoValgt(inp){
   if(!navn){ msg("Skriv banenavnet først, så knyttes fotoet til riktig bane.", "err"); return; }
   downscaleImage(f, 500, data=>{
     const b = loadBaner(); let t = b.find(x=>x.navn===navn);
-    if(!t){ t = {navn, foto:null}; b.push(t); b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); }
+    if(!t){ t = {navn, foto:null, spor: state.laneCount, lengdeM: null}; b.push(t); b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); }
     t.foto = data; saveBaner(b); renderBaneUI();
     msg("Banefoto lagret for «" + navn + "».", "ok");
   });
@@ -2633,6 +2890,7 @@ function renderBib(){
   const f = b.forere.map((x,i)=>`<span class="pill">${esc(x.navn)}${x.lag?" · "+esc(x.lag):""} <span style="cursor:pointer;" onclick="slettForer(${i})" title="Slett">✕</span></span>`).join(" ");
   const c = b.biler.map((x,i)=>`<span class="pill">${esc(x)} <span style="cursor:pointer;" onclick="slettBil(${i})" title="Slett">✕</span></span>`).join(" ");
   el.innerHTML = `<div><b>Førere:</b> ${f || "ingen ennå"}</div><div style="margin-top:6px;"><b>Biler:</b> ${c || "ingen ennå"}</div>`;
+  oppdaterKortStatus();
 }
 function laneVelg(i){
   const foEl = document.getElementById("laneForer"+i), biEl = document.getElementById("laneBil"+i);
@@ -3020,6 +3278,7 @@ function showTab(t){
   if(t==="results") renderResultSummary();
   if(t==="history") renderHistory();
   if(t==="turnering") renderTurnering();
+  if(t==="setup") oppdaterKortStatus();
 }
 
 // ---------- Turneringsmodus (v3.0): kvalifisering med sporrotasjon og finaler ----------
@@ -3532,6 +3791,8 @@ let isSpectator = false;
 function shareStatus(text){
   const el = document.getElementById("shareStatus");
   if(el) el.textContent = text;
+  const hs = document.getElementById("statusDeling"); // v3.12: status også i kortoverskriften
+  if(hs) hs.textContent = text;
 }
 function randomCode(){
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // v2.29: bare bokstaver i koden, ingen tall
