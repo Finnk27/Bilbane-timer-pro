@@ -118,6 +118,9 @@
         <button id="btnBaneSlett" class="danger" onclick="slettBane()" style="display:none;">🗑 Slett bane</button>
         <img id="baneFotoPrev" alt="Banelayout" title="Trykk for å se banefotoet" onclick="visBanefoto()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
       </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('Baner')">▲ Lukk kortet</button>
+      </div>
     </div>
   </div>
 
@@ -142,6 +145,9 @@
           <button id="klubbLogoSlett" style="display:none;" onclick="slettKlubbLogo()">Slett logo</button>
           <img id="klubbLogoPrev" alt="Klubblogo" style="display:none; height:36px; vertical-align:middle; margin-left:8px; border-radius:6px;" />
         </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('Klubb')">▲ Lukk kortet</button>
       </div>
     </div>
   </div>
@@ -175,6 +181,9 @@
         <button class="primary" onclick="leggTilBil()">Legg til bilmerke</button>
       </div>
       <div class="info" id="bibListe" style="margin-top:10px;"></div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('Forere')">▲ Lukk kortet</button>
+      </div>
     </div>
   </div>
 
@@ -225,6 +234,9 @@
         </div>
         <div id="zoneTestUI" style="display:none;"></div>
       </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('Kamera')">▲ Lukk kortet</button>
+      </div>
     </div>
   </div>
 
@@ -237,21 +249,37 @@
       </div>
     </div>
     <div id="kortDelingKropp" style="display:none; margin-top:10px;">
-      <p class="info" style="margin-top:0;">På den andre enheten: åpne samme adresse i Safari og tast koden under (eller legg til hjem-skjermen med <b>?se=KODE</b> bak adressen). Skjermen viser klokken, rundetelling og beste rundetid for alle bilene, live. Samme kode kan også brukes som <b>kontroll-enhet</b> som starter og styrer løpene.</p>
-      <div class="row">
-        <button class="primary" onclick="startShare()">Start deling</button>
-        <button onclick="stopShare()">Stopp deling</button>
-        <span id="shareStatus" class="pill">Deling av</span>
+      <!-- v3.13: live-skjermen er tydeligst øverst, kontroll-enheten er egen del under -->
+      <div style="background:#111722; border:2px solid #2563eb; border-radius:12px; padding:14px;">
+        <h3 style="margin:0 0 8px; color:#93c5fd;">📺 Deling til live-skjerm</h3>
+        <p class="info" style="margin:0 0 10px;">Start delingen her og noter koden som vises. På den andre enheten (f.eks. iPad): åpne samme adresse i Safari og tast koden under «Koble til» nedenfor, eller legg appen på hjem-skjermen med <b>?se=KODE</b> bak adressen. Skjermen viser klokken, rundetelling og beste rundetid for alle bilene, live.</p>
+        <div class="row">
+          <button class="primary" style="font-size:1.1rem; font-weight:700; padding:12px 22px;" onclick="startShare()">▶ Start deling</button>
+          <button onclick="stopShare()">⏹ Stopp deling</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <span id="shareStatus" class="pill">Deling av</span>
+        </div>
       </div>
-      <div class="row" style="margin-top:10px; border-top:1px solid #263043; padding-top:10px;">
-        <label style="margin:0;">Se live som skjerm: skriv inn kode</label>
-        <input type="text" id="specCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-        <button onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til</button>
+      <div style="margin-top:12px; padding:0 4px;">
+        <h3 style="margin:0 0 6px; color:#9fb3d1;">🎛 Kontroll-enhet</h3>
+        <p class="info" style="margin:0;">Samme kode kan også brukes som <b>kontroll-enhet</b> som starter og styrer løpene på avstand – koble til som kontroll-enhet nedenfor, eller bruk <b>?kontroll=KODE</b> bak adressen.</p>
       </div>
-      <div class="row" style="margin-top:10px;">
-        <label style="margin:0;">Bruk som kontroll-enhet (start/styr løp): skriv inn kode</label>
-        <input type="text" id="ctrlCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-        <button onclick="joinControl(document.getElementById('ctrlCodeInput').value)">Koble til</button>
+      <div style="margin-top:12px; border-top:1px solid #263043; padding-top:10px;">
+        <label style="margin:0;"><b>Koble til en deling (gjøres på den andre enheten)</b></label>
+        <div class="row" style="margin-top:6px;">
+          <span style="font-size:1.2rem;">📺</span>
+          <input type="text" id="specCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
+          <button class="primary" onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til som live-skjerm</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <span style="font-size:1.2rem;">🎛</span>
+          <input type="text" id="ctrlCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
+          <button onclick="joinControl(document.getElementById('ctrlCodeInput').value)">Koble til som kontroll-enhet</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('Deling')">▲ Lukk kortet</button>
       </div>
     </div>
   </div>
@@ -270,6 +298,9 @@
         <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       </div>
       <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall og lengde, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen.</p>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('Sikkerhetskopi')">▲ Lukk kortet</button>
+      </div>
     </div>
   </div>
   <div style="margin-bottom:20px;">
@@ -321,6 +352,9 @@
       <div class="card" style="margin:12px 0 0; background:#111722;">
         <label>Banens spor: velg fører og bil for hvert spor</label>
         <div id="carNames"></div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="toggleKort('LopOppsett')">▲ Lukk kortet</button>
       </div>
     </div>
   </div>
@@ -1243,6 +1277,11 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.13", date:"29.12.2026", items:[
+    "Delingskortet er tydeligere delt opp: «📺 Deling til live-skjerm» (start/stopp av delingen og koden) ligger tydeligst øverst i egen ramme, kontroll-enheten er egen del under, og tilkoblingsfeltene er merket med om de kobler til som live-skjerm eller kontroll-enhet",
+    "Alle kollapsbare kort, også Løpsoppsett i Løp-fanen, har nå en «▲ Lukk kortet»-knapp i bunnen – man slipper å skrolle opp igjen for å lukke kortet",
+    "Når deling ikke er tilgjengelig (f.eks. i forhåndsvisning), står forklaringen synlig i delingskortet i stedet for bare en kort melding"
+  ]},
   { v:"v3.12", date:"29.12.2026", items:[
     "Oppsett-fanen er organisert i kollapsbare kort (🏁 Baner, 🎪 Klubb og arrangør, 👥 Førere/lag/biler, 📷 Kamera og soner, 📡 Deling, 💾 Sikkerhetskopi) med statuslinje per kort – kortene starter lukket og viser tilstanden i overskriften",
     "Øktens løpsvalg ligger nå øverst i Løp-fanen («🏁 Løpsoppsett»): bane for løpet, antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fordeling av fører og bil per spor – klar rett før start",
@@ -3802,6 +3841,8 @@ function randomCode(){
 }
 function peerLibOK(){
   if(typeof Peer === "undefined"){
+    // v3.13: forklaringen står også synlig i delingskortet, ikke bare som en kort melding
+    shareStatus("Deling utilgjengelig her – åpne appen fra adressen (GitHub Pages), ikke i forhåndsvisning");
     msg("Deling krever at appen kjøres fra en adresse (f.eks. GitHub Pages), ikke i forhåndsvisning.", "err");
     return false;
   }
