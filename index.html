@@ -1206,7 +1206,16 @@ function oppdaterStartModusTxt(){
   const el = document.getElementById("startModusTxt"); if(!el) return;
   const m = document.getElementById("mode").value;
   const a = Math.max(1, Math.floor(+document.getElementById("raceAmount").value || (m==="time"?3:10)));
-  el.textContent = m==="time" ? "Valgt løp: Tidsbasert · " + a + " min" : "Valgt løp: Rundebasert · " + a + " runder";
+  // v3.21: banen og hvilke spor som er befolket, står ved siden av løpsstatusen
+  const bane = (document.getElementById("baneName").value || "").trim();
+  const spor = [];
+  for(let i=0;i<state.laneCount;i++){
+    const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
+    if(dl.forer && dl.bil) spor.push(i+1);
+  }
+  el.textContent = (m==="time" ? "Valgt løp: Tidsbasert · " + a + " min" : "Valgt løp: Rundebasert · " + a + " runder")
+    + (bane ? " · Bane: " + bane : "")
+    + (spor.length ? " · Spor i bruk: " + spor.join(", ") : " · Ingen spor befolket");
 }
 function renderLanePick(){
   const el = document.getElementById("lanePick");
@@ -1326,6 +1335,11 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.21", date:"30.12.2026", items:[
+    "Statuslinjen ved Start-knappen viser nå også valgt bane og hvilke spor som er befolket med fører og bil («Valgt løp: Rundebasert · 10 runder · Bane: Stabekk · Spor i bruk: 1, 2, 4») – oppdateres med en gang sporene befolkes",
+    "Spor uten fører og bil vises ikke lenger under løpet: tidligere sto de som grå «deaktivert»-kort hos tidtakeren, på live-skjermen og på assistenten, nå er de helt borte (de trigges heller ikke, og kommer ikke i resultater eller historikk, som før)",
+    "Treningsmodus følger nå samme regel som vanlige løp: bare befolkede spor trenger sone, og tomme spor deaktiveres og trigges ikke i trening heller"
+  ]},
   { v:"v3.20", date:"30.12.2026", items:[
     "Når et løp startes, vises løpsutviklingen øverst på skjermen hos både sjefen og assistenten: en fast toppstripe med klokken, løpsmodus og bane, og rundetallet for alle bilene – lederen først med 🏆",
     "Topstripen vises fra nedtellingen starter til målgang (også i treningsmodus), og forsvinner når løpet er ferdig eller avbrutt"
@@ -1726,7 +1740,7 @@ const HELP_HTML = `
 <h3>4. Før løpet</h3>
 <p>Øktens valg – antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fører og bil per spor – ligger øverst i <b>Løp</b>-fanen («🏁 Løpsoppsett»), som også viser hvilken bane som er valgt for løpet (fra v3.19 velges banen i kortet «🏁 Baner» i <b>Oppsett</b>-fanen). Varige ting ligger i kort i <b>Oppsett</b>-fanen: baner, klubb og arrangør, fører- og bilbibliotek, kamera og soner, deling og sikkerhetskopi. Kortene starter lukket og viser statusen sin i overskriften; trykk «▼ Åpne».</p>
 <ul>
-  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 måtte alle spor ha både fører og bil; fra v3.7 deaktiveres tomme spor i stedet – minst 2 spor må være besatt, og de øvrige kjøres ikke og trenger ingen sone.</li>
+  <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 måtte alle spor ha både fører og bil; fra v3.7 deaktiveres tomme spor i stedet – minst 2 spor må være besatt, og de øvrige kjøres ikke, trenger ingen sone og vises ikke under løpet (fra v3.21). Statuslinjen ved Start-knappen viser hvilken bane som er valgt og hvilke spor som er i bruk.</li>
   <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> banen for det kommende løpet velges i kortet «🏁 Baner» i Oppsett-fanen (fra v3.19), og Løp-fanen viser bare hvilken bane som er valgt, med en «Endre i Oppsett»-knapp. Velges en lagret bane, vises en hake «✓ navn» i banekortet som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i samme kort (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
@@ -1746,7 +1760,7 @@ const HELP_HTML = `
 <p><b>🔀 Sporvalg for neste løp (v2.26):</b> kortet under løpsknappene viser hvem som kjører i hvert spor. Velg «Bytt med spor» for en fører, så bytter den plass med føreren i det valgte sporet – fører, lag og bil følger med. Byttet lagres i oppsettet og gjelder fra neste løp. Kortet finnes også på kontrollenheten; byttet der sendes til tidtakeren, som bekrefter og synkroniserer oppsettet tilbake.</p>
 
 <h3>6. Treningsmodus</h3>
-<p>«🏋 Treningsmodus» i Løp-fanen gir fri kjøring uten løp: rundetelling, lyder og beste tid per bil virker som vanlig, men ingenting lagres i historikk eller rekorder.</p>
+<p>«🏋 Treningsmodus» i Løp-fanen gir fri kjøring uten løp: rundetelling, lyder og beste tid per bil virker som vanlig, men ingenting lagres i historikk eller rekorder. Følsomheten og sonene kan justeres i Oppsett mens treningen står på. Fra v3.21 følger treningen samme spor-regler som vanlige løp: bare befolkede spor trenger sone, og tomme spor deaktiveres og vises ikke. Minst ett spor må være befolket for å starte treningen.</p>
 <ul>
   <li><b>Beste rundetid</b> med fører, lag og bilmerke står øverst på skjermen og på live-skjermen, oppdatert løpende.</li>
   <li><b>Fininnstilling:</b> følsomheten og sonene kan justeres i Oppsett-fanen mens treningen pågår, og endringene virker umiddelbart for neste passering. Perfekt til å finne riktig følsomhet.</li>
@@ -2290,8 +2304,15 @@ function startTraining(){
   if(state.race && state.race.phase==="countdown"){ msg("Vent til nedtellingen er ferdig.", "err"); return; }
   if(state.race && state.race.phase==="running" && state.race.mode!=="train"){ msg("Et løp pågår. Avslutt det først.", "err"); return; }
   if(!state.camRunning && !state.sim){ msg("Slå på kamera eller aktiver simulator først (fanen Oppsett).", "err"); showTab("setup"); return; }
-  const zonesOk = state.sim || state.zones.every(z=>z && z.w>0.01 && z.h>0.01);
-  if(!zonesOk){ msg("Tegn sone for hver bil i Oppsett-fanen først.", "err"); showTab("setup"); return; }
+  // v3.21: bare befolkede spor trenger sone (som i vanlige løp), og tomme spor deaktiveres også i trening
+  const besatt = [];
+  for(let i=0;i<state.laneCount;i++){
+    const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
+    if(dl.forer && dl.bil) besatt.push(i);
+  }
+  if(besatt.length < 1){ msg("Befolk minst ett spor med fører og bil først (Løp-fanen).", "err"); showTab("race"); return; }
+  const zonesOk = state.sim || besatt.every(i=>{ const z = state.zones[i]; return z && z.w>0.01 && z.h>0.01; });
+  if(!zonesOk){ msg("Tegn sone for hvert befolket spor i Oppsett-fanen først.", "err"); showTab("setup"); return; }
   const n = state.laneCount;
   const names = [];
   const bib = loadBib();
@@ -2308,7 +2329,7 @@ function startTraining(){
     names, meta, bane:(document.getElementById("baneName").value||"").trim(),
     durationMs:null, lapsTarget:null, phase:"running",
     startAt:now(), countdownEnd:0, endAt:0, falseStarts:[],
-    cars: Array.from({length:n},()=>({ laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 })),
+    cars: Array.from({length:n},(_,i)=>({ aktiv: besatt.indexOf(i) !== -1, laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 })),
   };
   document.getElementById("btnTrain").textContent = "⏹ Stopp treningsmodus";
   document.getElementById("btnTrainReset").style.display = "";
@@ -2425,7 +2446,7 @@ function renderLanes(){
   }
   el.innerHTML = trainTop + order.map(i=>{
     const c = r.cars[i];
-    if(c.aktiv === false){ return `<div class="card lane" style="border-left-color:${LANE_COLORS[i]}; opacity:.45;"><div><b>Spor ${i+1}</b> <span class="pill">Ikke i bruk – deaktivert</span></div></div>`; } // v3.7
+    if(c.aktiv === false){ return ""; } // v3.21: tomme spor vises ikke under løpet (v3.7 deaktiverte dem)
     const isWinner = i===winnerIdx;
     const d = durations[i];
     const last = d.length ? d[d.length-1] : null;
@@ -3166,6 +3187,7 @@ function laneVelg(i){
   if(pill){ pill.textContent = inp.value; pill.style.display = inp.value ? "" : "none"; }
   saveSetup(); // v2.30: valget lagres og sendes til kontrollenheten med én gang
   renderSporValg();
+  try{ oppdaterStartModusTxt(); }catch(e){} // v3.21: «Spor i bruk» oppdateres når sporene befolkes
 }
 
 // ---------- Sporvalg: velg hvilket spor fører/lag/bil kjører i neste løp (v2.26) ----------
@@ -4839,7 +4861,7 @@ function renderControl(d){
     lanesEl.innerHTML = rekke.map(i=>{
       const n = d.names[i];
       const c = d.cars[i] || {};
-      if(c.aktiv===false){ return `<div class="card lane" style="border-left-color:${LANE_COLORS[i] || "#33415c"}; opacity:.45;"><div><b>Spor ${i+1}</b> <span class="pill">Ikke i bruk – deaktivert</span></div></div>`; } // v3.7
+      if(c.aktiv===false){ return ""; } // v3.21: tomme spor vises ikke under løpet
       const erVinner = d.phase==="finished" && d.winnerIdx===i;
       const pill = erVinner ? '<span class="pill" style="background:#2563eb; font-weight:700;">🏆 VINNER</span>' : (c.finished ? '<span class="pill">MÅL</span>' : "");
       const flash = ctrlFlashes[i] && (Date.now() - ctrlFlashes[i] < 1200);
@@ -4977,7 +4999,7 @@ function renderSpectator(d){
   }
   document.getElementById("specLanes").innerHTML = trainTop + specOrder.map(i=>{
     const c = d.cars[i];
-    if(c.aktiv===false){ return `<div class="card lane" style="border-left-color:${LANE_COLORS[i%LANE_COLORS.length]}; opacity:.45;"><div><b>Spor ${i+1}</b> <span class="pill">Ikke i bruk – deaktivert</span></div></div>`; } // v3.7
+    if(c.aktiv===false){ return ""; } // v3.21: tomme spor vises ikke under løpet
     const best = c.durations.length ? Math.min(...c.durations) : null;
     const isWinner = i===d.winnerIdx;
     const specFlash = specFlashes[i] && (Date.now() - specFlashes[i]) < 1200;
