@@ -457,6 +457,12 @@
   <button class="primary" style="font-size:1.2rem; padding:16px 40px; margin-top:28px;" onclick="startAppen()">Start appen</button>
   <div id="splashVersion" style="color:#c9d6ea; font-size:.8rem; margin-top:24px;"></div>
   <div id="updBanner" onclick="applyUpdate()" style="display:none; cursor:pointer; margin-top:14px; background:#2563eb; color:#fff; font-weight:700; border-radius:10px; padding:12px 18px;"></div>
+  <!-- v3.20: løpsutvikling øverst på skjermen hos sjefen og assistenten mens et løp pågår -->
+  <div id="raceTopBar" style="display:none; position:fixed; top:0; left:0; right:0; z-index:45; background:#0d1420f2; border-bottom:2px solid #263043; padding:7px 10px; align-items:center; flex-wrap:wrap; gap:8px; font-variant-numeric:tabular-nums; box-shadow:0 2px 10px rgba(0,0,0,.4);">
+    <span id="rtbClock" style="font-weight:800; font-size:1.15rem;"></span>
+    <span id="rtbInfo" class="pill"></span>
+    <span id="rtbLanes" class="row" style="margin:0; flex-wrap:wrap; gap:4px;"></span>
+  </div>
   <div style="margin-top:10px;"><span onclick="splashHelp()" title="Bruksanvisning" style="cursor:pointer; font-size:1.3rem;">❓</span></div>
   <div style="margin-top:14px;"><a href="#" onclick="showWhatsNew(); return false;" style="color:#9fb3d1; text-decoration:underline;">Nytt i denne versjonen</a></div>
 </div>
@@ -1320,6 +1326,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.20", date:"30.12.2026", items:[
+    "Når et løp startes, vises løpsutviklingen øverst på skjermen hos både sjefen og assistenten: en fast toppstripe med klokken, løpsmodus og bane, og rundetallet for alle bilene – lederen først med 🏆",
+    "Topstripen vises fra nedtellingen starter til målgang (også i treningsmodus), og forsvinner når løpet er ferdig eller avbrutt"
+  ]},
   { v:"v3.19", date:"30.12.2026", items:[
     "Banevalget er flyttet fra Løp-fanen til kortet «🏁 Baner» i Oppsett-fanen: banen for det kommende løpet velges der, og lagring av soneoppsett, banedata (spor og lengde), banefoto og rekorder gjelder som før den valgte banen",
     "Løp-fanen viser bare hvilken bane som er valgt for løpet, med en «Endre i Oppsett»-knapp som åpner banekortet – ingen modusbyting lenger for å lagre kameraoppsettet til riktig bane"
@@ -1728,6 +1738,7 @@ const HELP_HTML = `
 <ol>
   <li>Fanen <b>Løp</b> → «Start». Nedtellingen viser et startlys: ved 6 sekunder eller mer 12 prikker i to linjer à 6, som tennes paralellt én og én på hver linje; ved kortere nedtelling 3 prikker de siste sekundene. Tallene er store, ca. to prikker breie.</li>
   <li>Ved start: alle prikkene forsvinner og <b>GO!</b> står på skjermen i store bokstaver, med en kort hvit flash. Lommelykten blinker én gang hvis den ikke er i bruk.</li>
+  <li><b>Løpsutvikling øverst (v3.20):</b> mens et løp pågår (også treningsmodus), ligger en fast toppstripe helt øverst på skjermen hos både sjefen og assistenten, med klokken, modus og bane, og rundetallet for alle bilene – lederen først med 🏆, biler med 🏁 når de har gått i mål. Stripen forsvinner ved målgang eller avbrudd, og resultatet ligger da i Resultat-fanen.</li>
   <li><b>Falskstart:</b> krysser en bil sonen før grønt lys (også med simulatorknappene/tastene), avbrytes løpet med en gang: «⚠️ FALSK START» vises med bilens navn, nedtellingen stoppes og Start-knappen blir klar igjen. Løpsnummeret går ikke tapt – det tildeles først når et løp fullføres, så neste start får samme nummer.</li>
   <li>Passeringer registreres automatisk i sonene. Bilens kort blinker i bilens farge, og hver bil har egen lyd (bjelle, boing, laser, pling).</li>
 </ol>
@@ -2087,6 +2098,7 @@ function startRace(remote){
     if(r.phase!=="countdown"){ if(!r._falseStartAbort) overlay.style.display="none"; return; }
     const remain = r.countdownEnd - now();
     broadcastState(); // nedtellingen sendes til kontroll og skjermer (v2.10)
+    visRaceTopBarSjef(); // v3.20: nedtelling øverst på skjermen
     const disp = Math.ceil(remain/1000);
     if(disp !== lastShown && disp > 0){ lastShown = disp; document.getElementById("countNum").textContent = disp;
       // lang nedtelling: prikkene kommer først fram de siste 6 sekundene
@@ -2144,6 +2156,7 @@ function tickLoop(){  const r = state.race;
   if(!r || r.phase!=="running") return;
   const elapsed = now() - r.startAt;
   document.getElementById("raceClock").textContent = fmtTime(elapsed);
+  visRaceTopBarSjef(); // v3.20: løpsutviklingen øverst på skjermen
   const sc = document.getElementById("simClock");
   if(sc && state.sim){
     sc.textContent = fmtTime(elapsed); sc.style.color = "#e8eaf0";
@@ -2219,6 +2232,7 @@ function finishRace(){  const r = state.race;
   if(state.camRunning && !state.torchOn) blinkTorch(4);
   r.phase = "finished";
   r.endAt = now();
+  rtbVis(false); // v3.20: toppstripen forsvinner ved målgang – resultatet ligger i resultatfanen
   const total = r.endAt - r.startAt;
   if(r.mode==="time"){
     // tidsbasert (v2.24): ingen DNF – alle biler rangeres etter fullførte runder,
@@ -2253,6 +2267,7 @@ function finishRace(){  const r = state.race;
 function abortRace(){
   if(state.race && state.race.phase!=="idle"){
     state.race = null;
+    rtbVis(false); // v3.20: toppstripen bort ved avbrutt løp
     document.getElementById("countdownOverlay").style.display = "none";
     document.getElementById("btnStart").disabled = false;
     const sc = document.getElementById("simClock");
@@ -2311,6 +2326,7 @@ function endTraining(){
   r.phase = "finished"; r.endAt = now();
   const deler = r.cars.map((c,i)=>({ navn:r.names[i], best:bestLapOf(c.laps), count:c.laps.length }));
   state.race = null;
+  rtbVis(false); // v3.20: toppstripen bort når treningen avsluttes
   document.getElementById("btnTrain").textContent = "🏋 Treningsmodus";
   document.getElementById("btnTrainReset").style.display = "none";
   document.getElementById("btnStart").disabled = false;
@@ -4227,6 +4243,42 @@ function stopShare(){
   sharePeer = null; shareConns = []; shareCode = null;
   shareStatus("Deling av");
 }
+// ---------- v3.20: løpsutvikling øverst på skjermen (sjefen og assistenten) ----------
+// En fast toppstripe viser klokken og rundetallet for alle bilene mens et løp pågår,
+// lederen først med 🏆. Stripen forsvinner ved målgang/avbrudd.
+function rtbVis(vis){
+  const el = document.getElementById("raceTopBar"); if(!el) return;
+  el.style.display = vis ? "flex" : "none";
+  try{ if(document.body && document.body.style) document.body.style.paddingTop = vis ? "48px" : ""; }catch(e){}
+}
+function rtbLanePills(d){
+  const med = [];
+  (d.cars || []).forEach((c, i)=>{ if(c.aktiv !== false) med.push(i); });
+  const sortert = med.slice().sort((a, b)=>((d.cars[b].count || 0) - (d.cars[a].count || 0)));
+  return sortert.map((i, p)=>{
+    const col = LANE_COLORS[i % LANE_COLORS.length];
+    const leder = p === 0 && (d.cars[i].count || 0) > 0;
+    const maal = d.cars[i].finished ? " 🏁" : "";
+    return `<span class="pill" style="background:${col}26; color:${col};${leder ? "font-weight:800;" : ""}">${leder ? "🏆 " : ""}${esc(d.names[i])} · ${d.cars[i].count || 0}${maal}</span>`;
+  }).join("");
+}
+function visRaceTopBar(d){
+  if(!d || d.type !== "race" || (d.phase !== "countdown" && d.phase !== "running")){ rtbVis(false); return; }
+  const clock = document.getElementById("rtbClock");
+  if(clock) clock.textContent = d.phase === "countdown" ? "⏳ " + Math.max(1, Math.ceil((d.countdownMs || 0) / 1000)) : fmtTime(d.elapsedMs || 0);
+  const info = document.getElementById("rtbInfo");
+  if(info){
+    const modus = d.mode === "train" ? "Treningsmodus"
+      : d.mode === "time" ? (d.amount || "-") + " min"
+      : (d.amount || "-") + " runder";
+    info.textContent = (d.phase === "countdown" ? "Nedtelling · " : "") + modus + (d.bane ? " · " + d.bane : "");
+  }
+  const lanes = document.getElementById("rtbLanes");
+  if(lanes) lanes.innerHTML = rtbLanePills(d);
+  rtbVis(true);
+}
+function visRaceTopBarSjef(){ visRaceTopBar(broadcastPayload()); }
+
 function broadcastPayload(){
   const r = state.race;
   if(!r) return { type:"race", phase:"idle" };
@@ -4243,6 +4295,7 @@ function broadcastPayload(){
   return {
     type:"race", phase:r.phase,
     mode:r.mode, amount:r.amount,
+    bane: r.bane || "", // v3.20: vises i toppstripen med løpsutviklingen
     meta: r.meta || null,
     club: state.club || "",
     elapsedMs: r.phase==="running" ? now()-r.startAt : (r.phase==="finished" ? r.endAt - r.startAt : 0),
@@ -4754,6 +4807,7 @@ function renderControl(d){
   }
 
   ctrlLastPhase = d.phase;
+  visRaceTopBar(d); // v3.20: løpsutviklingen øverst på skjermen også hos assistenten
   oppdaterTurnVisning("ctrlTurn", ctrlLastPhase); // v3.9: live-runden øverst mens heatet pågår, tabellene øverst etter mål
   ctrlLastCounts = (d.cars||[]).map(c=>c.count||0);
   const info = document.getElementById("ctrlInfo");
