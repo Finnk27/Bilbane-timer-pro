@@ -65,12 +65,10 @@
     th, td { padding:4px 5px; }
     input, select { padding:9px; font-size:.95rem; }
     /* løpsknappene: full bredde på Start, to per rad for resten – store trykkflater */
-    #raceCtrlCard .row { flex-direction:column; align-items:stretch; gap:8px; }
-    #raceCtrlCard .row > div:nth-of-type(2) { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; } /* knapperaden blir flexbar */
-    #raceCtrlCard button { flex:1 1 calc(50% - 8px); }
-    #raceCtrlCard #btnStart { flex:1 1 100%; }
-    #ctrlBtnCard button { flex:1 1 calc(50% - 8px); }
-    #ctrlBtnCard #ctrlStart { flex:1 1 100%; }
+    #raceCtrlCard .row, #ctrlBtnCard > .row:first-of-type { flex-direction:column; align-items:stretch; gap:8px; }
+    #raceCtrlCard .row > div:nth-of-type(2), #ctrlBtnCard > .row:first-of-type > div:nth-of-type(2) { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; } /* knapperaden blir flexbar */
+    #raceCtrlCard button, #ctrlBtnCard button { flex:1 1 calc(50% - 8px); }
+    #raceCtrlCard #btnStart, #ctrlBtnCard #ctrlStart { flex:1 1 100%; }
     /* toppstripen med løpsutviklingen blir kompakt på liten skjerm */
     #raceTopBar { padding:5px 8px; gap:6px; }
     #rtbClock { font-size:1rem; }
@@ -545,19 +543,24 @@
   <div id="ctrlClubHead" style="display:none; align-items:center; gap:12px; margin-bottom:8px; padding:8px 0;"></div>
   <h1>🎮 Bilbane-kontroll <span id="ctrlCodePill" class="pill"></span></h1>
   <div id="ctrlTurn" style="display:none; margin-bottom:12px;"></div>
-  <div class="card">
-    <div class="big" id="ctrlClock">00:00.0</div>
-    <div id="ctrlInfo" class="info">Venter på tidtakingen...</div>
-  </div>
+  <!-- v3.23: start-kortet er formatert som hos sjefen – klokke og status til venstre, knapper til høyre -->
   <div class="card" id="ctrlBtnCard">
-    <div class="row" style="justify-content:center; flex-wrap:wrap;">
-      <button class="primary" id="ctrlStart" style="padding:20px 38px; font-size:1.4rem; font-weight:700; border-radius:16px;" onclick="sendCtrlCmd('start')">🏁 Start</button>
-      <button id="ctrlFinish" onclick="sendCtrlCmd('maal')">🎯 Mål nå</button>
-      <button id="ctrlTrain" onclick="sendCtrlCmd('trening')">🏋 Treningsmodus</button>
-      <button id="ctrlReset" style="display:none;" onclick="sendCtrlCmd('nullstill')">↺ Nullstill</button>
-      <button class="danger" onclick="sendCtrlCmd('avbryt')">✖ Avbryt</button>
+    <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div class="big" id="ctrlClock">00:00.0</div>
+        <div id="ctrlInfo" class="info">Venter på tidtakingen...</div>
+        <div id="ctrlStartModusTxt" style="color:#9fb3d1; font-size:.8rem; margin-top:6px;"></div>
+      </div>
+      <div>
+        <div class="row" style="justify-content:center; flex-wrap:wrap;">
+          <button class="primary" id="ctrlStart" style="padding:20px 38px; font-size:1.4rem; font-weight:700; border-radius:16px;" onclick="sendCtrlCmd('start')">🏁 Start</button>
+          <button id="ctrlFinish" onclick="sendCtrlCmd('maal')">🎯 Mål nå</button>
+          <button id="ctrlTrain" onclick="sendCtrlCmd('trening')">🏋 Treningsmodus</button>
+          <button id="ctrlReset" style="display:none;" onclick="sendCtrlCmd('nullstill')">↺ Nullstill</button>
+          <button class="danger" onclick="sendCtrlCmd('avbryt')">✖ Avbryt</button>
+        </div>
+      </div>
     </div>
-    <div id="ctrlStartModusTxt" style="color:#9fb3d1; font-size:.8rem; margin-top:6px; text-align:center;"></div>
     <p class="info" id="ctrlStatus" style="margin-top:10px;">Ikke tilkoblet.</p>
     <div class="row" style="margin-top:8px;">
       <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
@@ -1361,6 +1364,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.23", date:"30.12.2026", items:[
+    "Start-kortet hos assistenten er formatert som hos sjefen: klokke, status og valgt løpstype til venstre, knappene til høyre – og på mobil legger kortet seg om slik at klokken kommer øverst og Start-knappen får hele skjermbredden",
+    "Løpsutviklingen står som før fast øverst på skjermen hos både sjefen og assistenten fra nedtellingen til målgang, og sluttresultatet vises som før når løpet er over"
+  ]},
   { v:"v3.22", date:"30.12.2026", items:[
     "Appen tilpasser seg nå bedre mobilskjerm: mindre luft og mer kompakte kort, fanene tar mindre plass, og tabeller og skriftsteller blir skalert ned på små skjermer",
     "Løpsknappene hos sjefen og assistenten legger seg om på mobil: klokken står øverst, Start-knappen får hele skjermbredden og de øvrige knappene ligger to og to – større trykkflater under løp",
