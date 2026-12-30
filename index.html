@@ -92,7 +92,13 @@
       </div>
     </div>
     <div id="kortBanerKropp" style="display:none; margin-top:10px;">
-      <p class="info" style="margin-top:0;">Her legges banene inn med foto, sporantall og lengde. Banen til det kommende løpet velges i Løp-fanen, og feltene nedenfor gjelder den valgte banen.</p>
+      <p class="info" style="margin-top:0;">Her legges banene inn med foto, sporantall og lengde. Banen for det kommende løpet velges her, og Løp-fanen viser hvilken bane som er valgt. Feltene nedenfor gjelder den valgte banen.</p>
+      <div class="row">
+        <div>
+          <label>Velg bane for det kommende løpet</label>
+          <select id="banePick" style="min-width:130px;" onchange="baneVelg()"></select>
+        </div>
+      </div>
       <div class="row">
         <div>
           <label>Bane som skal redigeres / ny bane</label>
@@ -100,7 +106,7 @@
             <input type="text" id="baneName" placeholder="Ny bane: skriv navn" style="min-width:130px;" onchange="registrerBane(this.value.trim()); renderBaneUI();" />
             <span id="baneValgt" class="pill" style="display:none; cursor:pointer;" onclick="visBaneInput()" title="Trykk for å legge inn et nytt banenavn"></span>
           </div>
-          <div class="info" style="margin-top:4px;">Velges en bane i Løp-fanen, følger den med hit. Trykk på «✓ navn» for å skrive inn et annet banenavn.</div>
+          <div class="info" style="margin-top:4px;">Velges en bane i lista over, følger den med hit. Trykk på «✓ navn» for å skrive inn et annet banenavn (ny bane).</div>
         </div>
       </div>
       <div class="row" style="margin-top:6px;">
@@ -311,7 +317,8 @@
       <div class="row">
         <div>
           <label>Bane for løpet</label>
-          <select id="banePick" style="min-width:130px;" onchange="baneVelg()"></select>
+          <span id="lopBaneValgt" class="pill" style="font-weight:700;">Ingen bane valgt</span>
+          <button style="margin-left:6px;" onclick="apneBaneKort()">Endre i Oppsett →</button>
         </div>
         <div>
           <label>Antall spor/baner</label>
@@ -1313,6 +1320,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.19", date:"30.12.2026", items:[
+    "Banevalget er flyttet fra Løp-fanen til kortet «🏁 Baner» i Oppsett-fanen: banen for det kommende løpet velges der, og lagring av soneoppsett, banedata (spor og lengde), banefoto og rekorder gjelder som før den valgte banen",
+    "Løp-fanen viser bare hvilken bane som er valgt for løpet, med en «Endre i Oppsett»-knapp som åpner banekortet – ingen modusbyting lenger for å lagre kameraoppsettet til riktig bane"
+  ]},
   { v:"v3.18", date:"30.12.2026", items:[
     "Bilene i biblioteket kan nå få foto: trykk 📷 på bilen i kortet «👥 Førere/lag/biler», velg et bilde, så komprimeres det automatisk til en liten utgave og vises som miniatyr i listen – trykk 📷 igjen for å bytte bildet",
     "Bilbiblioteket rommer maks 100 biler; fotoene følger med i sikkerhetskopien og slettes sammen med bilen de tilhører"
@@ -1691,7 +1702,7 @@ const HELP_HTML = `
   <li>Velg bil i «Tegn sone»-raden og dra med fingeren der bilen krysser mållinjen. Gjenta for hver bil.</li>
   <li>Juster «Følsomhet» i Oppsett-fanen (lavere = mer følsom) og «Minste rundetid» i Løp-fanen (standard 2 sek).</li>
   <li>Trykk «🧪 Test soner» for å prøve triggingen uten å starte løp: kjør bilene forbi mållinjen og se bevegelsen per spor live mot terskelen (rød strek). Ved hver registrert passering blinker hele raden i sporfargen og et stort banner i sporfargen vises («🏁 PASSERING · spornavn»), i tillegg til lyd og passeringsteller. Juster følsomheten mens bilene kjører. Ingenting lagres i historikken.</li>
-  <li><b>Soneoppsett per bane:</b> trykk «💾 Lagre soner + bilde» i kortet «Soneoppsett på banen», så lagres sonene på den valgte banen, og det tas et kontrollbilde av kamerabildet med sonene tegnet inn (trykk på bildet for å se det stort). Neste gang banen velges i Løp-fanen, legges soneoppsettet automatisk inn med riktig antall spor – åpne kamera-kortet og bruk «🧪 Test soner» for å sjekke at sonene fortsatt treffer før start, og juster eventuelt og lagre på nytt. Trykk «🗑 Slett» for å fjerne det lagrede oppsettet fra banen (sonene i appen blir stående).</li>
+  <li><b>Soneoppsett per bane:</b> trykk «💾 Lagre soner + bilde» i kortet «Soneoppsett på banen», så lagres sonene på den valgte banen, og det tas et kontrollbilde av kamerabildet med sonene tegnet inn (trykk på bildet for å se det stort). Neste gang banen velges, legges soneoppsettet automatisk inn med riktig antall spor – åpne kamera-kortet og bruk «🧪 Test soner» for å sjekke at sonene fortsatt treffer før start, og juster eventuelt og lagre på nytt. Trykk «🗑 Slett» for å fjerne det lagrede oppsettet fra banen (sonene i appen blir stående).</li>
 </ol>
 <p>Hele oppsettet (soner, følsomhet, minstetid, lysvalg, spor og navn) lagres varig og gjenopprettes automatisk ved neste oppstart.</p>
 
@@ -1703,12 +1714,12 @@ const HELP_HTML = `
 </ol>
 
 <h3>4. Før løpet</h3>
-<p>Øktens valg – bane for løpet, antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fører og bil per spor – ligger øverst i <b>Løp</b>-fanen («🏁 Løpsoppsett»). Varige ting ligger i kort i <b>Oppsett</b>-fanen: baner, klubb og arrangør, fører- og bilbibliotek, kamera og soner, deling og sikkerhetskopi. Kortene starter lukket og viser statusen sin i overskriften; trykk «▼ Åpne».</p>
+<p>Øktens valg – antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fører og bil per spor – ligger øverst i <b>Løp</b>-fanen («🏁 Løpsoppsett»), som også viser hvilken bane som er valgt for løpet (fra v3.19 velges banen i kortet «🏁 Baner» i <b>Oppsett</b>-fanen). Varige ting ligger i kort i <b>Oppsett</b>-fanen: baner, klubb og arrangør, fører- og bilbibliotek, kamera og soner, deling og sikkerhetskopi. Kortene starter lukket og viser statusen sin i overskriften; trykk «▼ Åpne».</p>
 <ul>
   <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 måtte alle spor ha både fører og bil; fra v3.7 deaktiveres tomme spor i stedet – minst 2 spor må være besatt, og de øvrige kjøres ikke og trenger ingen sone.</li>
   <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
-  <li><b>Bane:</b> velges i Løp-fanen («Bane for løpet»); velges en lagret bane, vises en hake «✓ navn» i Oppsett-fanens banekort som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i kortet «🏁 Baner» i Oppsett-fanen (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
+  <li><b>Bane:</b> banen for det kommende løpet velges i kortet «🏁 Baner» i Oppsett-fanen (fra v3.19), og Løp-fanen viser bare hvilken bane som er valgt, med en «Endre i Oppsett»-knapp. Velges en lagret bane, vises en hake «✓ navn» i banekortet som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i samme kort (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
   <li><b>Klubb/arrangør:</b> valgfritt navn (og klubblogo) som legges inn i kortet «🎪 Klubb og arrangør» i Oppsett-fanen; vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
   <li><b>Førere/lag/biler:</b> førere, lag og bilmerker legges inn i kortet «👥 Førere/lag/biler» i Oppsett-fanen og kan hurtigvelges på sporene. Fra v3.18 kan hver bil få et lite foto: trykk 📷 på bilen og velg et bilde, som komprimeres til en liten utgave og vises som miniatyr i listen (trykk 📷 igjen for å bytte). Biblioteket rommer maks 100 biler, og fotoene følger med i sikkerhetskopien.</li>
 </ul>
@@ -2745,10 +2756,15 @@ function registrerBane(navn){
   b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); saveBaner(b); }
   renderBaneUI();
 }
+// v3.19: banevalget ligger i Oppsett-fanen – Løp-fanen viser bare hvilken bane som er valgt
+function apneBaneKort(){
+  showTab("setup");
+  apneKort("Baner");
+}
 function baneVelg(){
   const sel = document.getElementById("banePick");
   const v = sel.value;
-  if(v === "__ny"){ sel.value = ""; showTab("setup"); apneKort("Baner"); visBaneInput(); return; }
+  if(v === "__ny"){ sel.value = ""; visBaneInput(); return; } // valget står allerede i banekortet i Oppsett
   if(v){ document.getElementById("baneName").value = v; renderBaneUI(); lastSoneoppsett(v); }
 }
 // vis inntastingsfeltet for et nytt banenavn (og skjul haken)
@@ -2774,7 +2790,7 @@ function lagreBaneData(){
   msg("Banedata for «" + navn + "» er lagret.", "ok");
 }
 // ---------- v3.16: soneoppsett per bane (soner + kontrollbilde) ----------
-// sonene lagres på banen og legges inn automatisk når banen velges i Løp-fanen
+// sonene lagres på banen og legges inn automatisk når banen velges (banevalget ligger i Oppsett-fanen)
 function lastSoneoppsett(navn){
   const t = loadBaner().find(x=>x.navn===navn);
   if(!t || !Array.isArray(t.soner) || !t.soner.length) return;
@@ -2816,7 +2832,7 @@ function taSoneBilde(){
 function lagreSoneoppsett(){
   const navn = (document.getElementById("baneName").value||"").trim();
   const b = loadBaner(); const t = b.find(x=>x.navn===navn);
-  if(!t){ msg("Velg en lagret bane først (Løp-fanen), så lagres soneoppsettet på riktig bane.", "err"); return; }
+  if(!t){ msg("Velg en lagret bane først (Oppsett-fanen), så lagres soneoppsettet på riktig bane.", "err"); return; }
   const harSoner = state.zones.some(z=>z);
   if(!harSoner){ msg("Det er ikke tegnet noen soner ennå – tegn dem først, eller slå på kameraet.", "err"); return; }
   t.soner = state.zones.slice();
@@ -2855,7 +2871,7 @@ function renderSoneUI(){
   if(!har){
     if(img){ img.removeAttribute("src"); img.style.display = "none"; }
     if(del) del.style.display = "none";
-    info.textContent = t ? "Ingen soneoppsett lagret på «" + navn + "» ennå." : "Velg en bane (Løp-fanen), tegn sonene, og trykk «Lagre» – neste gang banen velges, følger soneoppsettet med automatisk.";
+    info.textContent = t ? "Ingen soneoppsett lagret på «" + navn + "» ennå." : "Velg en bane (Oppsett-fanen), tegn sonene, og trykk «Lagre» – neste gang banen velges, følger soneoppsettet med automatisk.";
   } else {
     if(img && t.soneBilde){ img.src = t.soneBilde; img.style.display = ""; } else if(img){ img.removeAttribute("src"); img.style.display = "none"; }
     if(del) del.style.display = "";
@@ -2948,6 +2964,8 @@ function renderBaneUI(){
   const sel = document.getElementById("banePick");
   const inp = document.getElementById("baneName");
   const cur = inp ? (inp.value||"").trim() : "";
+  const lp = document.getElementById("lopBaneValgt"); // v3.19: Løp-fanen viser bare valgt bane
+  if(lp) lp.textContent = cur ? "🏁 " + cur : "Ingen bane valgt";
   if(sel){
     sel.innerHTML = `<option value="">Velg bane…</option>` +
       b.map(x=>`<option value="${esc(x.navn)}"${x.navn===cur?" selected":""}>${esc(x.navn)}</option>`).join("") +
