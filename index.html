@@ -50,6 +50,32 @@
   .err { background:#7f1d1d; }
   .ok { background:#14532d; }
   .info { font-size:.85rem; color:#9fb3d1; line-height:1.5; }
+  /* v3.22: bedre tilpasning til mobilskjerm – sjefen og assistenten brukes stort sett på mobil */
+  @media (max-width:620px){
+    body { padding:8px; }
+    h1 { font-size:1.1rem; }
+    .card { padding:10px; }
+    .tabs { gap:4px; }
+    .tabs button { padding:9px 10px; font-size:.85rem; }
+    button { padding:11px 12px; font-size:.95rem; }
+    .big { font-size:1.9rem; }
+    .lane .big { font-size:1.25rem; } /* løpskortene blir mer kompakte */
+    .laps { max-height:88px; }
+    table { font-size:.78rem; }
+    th, td { padding:4px 5px; }
+    input, select { padding:9px; font-size:.95rem; }
+    /* løpsknappene: full bredde på Start, to per rad for resten – store trykkflater */
+    #raceCtrlCard .row { flex-direction:column; align-items:stretch; gap:8px; }
+    #raceCtrlCard .row > div:nth-of-type(2) { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; } /* knapperaden blir flexbar */
+    #raceCtrlCard button { flex:1 1 calc(50% - 8px); }
+    #raceCtrlCard #btnStart { flex:1 1 100%; }
+    #ctrlBtnCard button { flex:1 1 calc(50% - 8px); }
+    #ctrlBtnCard #ctrlStart { flex:1 1 100%; }
+    /* toppstripen med løpsutviklingen blir kompakt på liten skjerm */
+    #raceTopBar { padding:5px 8px; gap:6px; }
+    #rtbClock { font-size:1rem; }
+    #raceTopBar .pill { font-size:.68rem; margin-left:2px; padding:2px 7px; }
+  }
 </style>
 </head>
 <body>
@@ -358,7 +384,7 @@
       </div>
     </div>
   </div>
-  <div class="card">
+  <div class="card" id="raceCtrlCard">
     <div class="row" style="justify-content:space-between;">
       <div>
         <div class="big" id="raceClock">00:00.0</div>
@@ -523,7 +549,7 @@
     <div class="big" id="ctrlClock">00:00.0</div>
     <div id="ctrlInfo" class="info">Venter på tidtakingen...</div>
   </div>
-  <div class="card">
+  <div class="card" id="ctrlBtnCard">
     <div class="row" style="justify-content:center; flex-wrap:wrap;">
       <button class="primary" id="ctrlStart" style="padding:20px 38px; font-size:1.4rem; font-weight:700; border-radius:16px;" onclick="sendCtrlCmd('start')">🏁 Start</button>
       <button id="ctrlFinish" onclick="sendCtrlCmd('maal')">🎯 Mål nå</button>
@@ -1335,6 +1361,12 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.22", date:"30.12.2026", items:[
+    "Appen tilpasser seg nå bedre mobilskjerm: mindre luft og mer kompakte kort, fanene tar mindre plass, og tabeller og skriftsteller blir skalert ned på små skjermer",
+    "Løpsknappene hos sjefen og assistenten legger seg om på mobil: klokken står øverst, Start-knappen får hele skjermbredden og de øvrige knappene ligger to og to – større trykkflater under løp",
+    "Toppstripen med løpsutviklingen er kompakt på mobil, så klokken og bilene fortsatt får plass på én linje",
+    "Løpskortene for hver bil er mer kompakte på mobil (mindre tall og rundeliste), så flere biler synes uten å scrolle"
+  ]},
   { v:"v3.21", date:"30.12.2026", items:[
     "Statuslinjen ved Start-knappen viser nå også valgt bane og hvilke spor som er befolket med fører og bil («Valgt løp: Rundebasert · 10 runder · Bane: Stabekk · Spor i bruk: 1, 2, 4») – oppdateres med en gang sporene befolkes",
     "Spor uten fører og bil vises ikke lenger under løpet: tidligere sto de som grå «deaktivert»-kort hos tidtakeren, på live-skjermen og på assistenten, nå er de helt borte (de trigges heller ikke, og kommer ikke i resultater eller historikk, som før)",
