@@ -234,6 +234,15 @@
         </div>
         <div id="zoneTestUI" style="display:none;"></div>
       </div>
+      <div class="card" id="soneLagretCard" style="margin-top:12px; background:#111722;">
+        <h2 style="margin-top:0;">Soneoppsett på banen</h2>
+        <div class="row">
+          <button class="primary" onclick="lagreSoneoppsett()">💾 Lagre soner + bilde</button>
+          <button id="btnSoneSlett" onclick="slettSoneoppsett()" style="display:none;">🗑 Slett</button>
+        </div>
+        <div class="info" id="soneLagretInfo" style="margin-top:6px;"></div>
+        <img id="soneLagretImg" alt="Soneoppsett" title="Trykk for å se bildet stort" onclick="visSoneBilde()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
+      </div>
       <div class="row" style="margin-top:12px;">
         <button onclick="toggleKort('Kamera')">▲ Lukk kortet</button>
       </div>
@@ -249,34 +258,17 @@
       </div>
     </div>
     <div id="kortDelingKropp" style="display:none; margin-top:10px;">
-      <!-- v3.14: tre like felter i naturlig rekkefølge; live-skjerm-feltet er tydeligst -->
+      <!-- v3.17: sjefen deler bare ut koden – de andre enhetene velger rolle ved oppstart og taster den inn -->
       <div style="background:#111722; border:1px solid #263043; border-radius:12px; padding:14px;">
-        <h3 style="margin:0 0 8px; color:#9fb3d1;">1 · Start deling på tidtakeren</h3>
-        <p class="info" style="margin:0 0 10px;">Start delingen og noter koden som vises her. Samme kode brukes for både live-skjerm og kontroll-enhet.</p>
+        <h3 style="margin:0 0 8px; color:#9fb3d1;">Start deling på tidtakeren</h3>
+        <p class="info" style="margin:0 0 10px;">Start delingen og noter koden som vises her. De andre enhetene velger «Assistent» eller «LIVE-skjerm» når de åpner appen, og taster inn koden.</p>
         <div class="row">
           <button class="primary" style="font-size:1.05rem; font-weight:700; padding:12px 20px;" onclick="startShare()">▶ Start deling</button>
           <button onclick="stopShare()">⏹ Stopp deling</button>
+          <button onclick="byttRolle()">🔄 Bytt rolle</button>
         </div>
         <div class="row" style="margin-top:10px;">
           <span id="shareStatus" class="pill">Deling av</span>
-        </div>
-      </div>
-      <div style="background:#111722; border:2px solid #2563eb; border-radius:12px; padding:14px; margin-top:12px;">
-        <h3 style="margin:0 0 8px; color:#93c5fd;">2 · Koble til som LIVE-skjerm</h3>
-        <p class="info" style="margin:0 0 10px;">På den andre enheten (f.eks. iPad): åpne samme adresse i Safari, tast koden og trykk «Koble til». Eller legg appen på hjem-skjermen med <b>?se=KODE</b> bak adressen. Skjermen viser klokke, rundetelling og beste rundetider for alle bilene, live.</p>
-        <div class="row">
-          <span style="font-size:1.2rem;">📺</span>
-          <input type="text" id="specCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-          <button class="primary" style="font-weight:700;" onclick="joinSpectator(document.getElementById('specCodeInput').value)">Koble til som live-skjerm</button>
-        </div>
-      </div>
-      <div style="background:#111722; border:1px solid #263043; border-radius:12px; padding:14px; margin-top:12px;">
-        <h3 style="margin:0 0 8px; color:#9fb3d1;">3 · Koble til som kontroll-enhet</h3>
-        <p class="info" style="margin:0 0 10px;">Styr løpene på avstand med start, mål og modus – samme kode som over. Eller legg appen på hjem-skjermen med <b>?kontroll=KODE</b> bak adressen.</p>
-        <div class="row">
-          <span style="font-size:1.2rem;">🎛</span>
-          <input type="text" id="ctrlCodeInput" maxlength="4" style="width:100px; text-transform:uppercase;" placeholder="KODE" />
-          <button onclick="joinControl(document.getElementById('ctrlCodeInput').value)">Koble til som kontroll-enhet</button>
         </div>
       </div>
       <div class="row" style="margin-top:12px;">
@@ -298,7 +290,7 @@
         <button class="primary" onclick="exportAllData()">⬇ Sikkerhetskopi (alle data)</button>
         <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       </div>
-      <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall og lengde, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen.</p>
+      <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen.</p>
       <div class="row" style="margin-top:12px;">
         <button onclick="toggleKort('Sikkerhetskopi')">▲ Lukk kortet</button>
       </div>
@@ -423,7 +415,7 @@
       <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importAllData(this)" />
     </div>
-    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall og lengde, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
+    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
     <div id="historyList" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -455,12 +447,45 @@
   <div style="color:#9fb3d1; margin-top:8px; max-width:420px; line-height:1.5;">
     Tidtaking og rundeteller med mobilkameraet<br />for opp til 4 spor.<br />Live-skjerm, resultater og eksport til regneark.
   </div>
-  <button class="primary" style="font-size:1.2rem; padding:16px 40px; margin-top:28px;" onclick="closeSplash()">Start appen</button>
+  <button class="primary" style="font-size:1.2rem; padding:16px 40px; margin-top:28px;" onclick="startAppen()">Start appen</button>
   <div id="splashVersion" style="color:#c9d6ea; font-size:.8rem; margin-top:24px;"></div>
   <div id="updBanner" onclick="applyUpdate()" style="display:none; cursor:pointer; margin-top:14px; background:#2563eb; color:#fff; font-weight:700; border-radius:10px; padding:12px 18px;"></div>
   <div style="margin-top:10px;"><span onclick="splashHelp()" title="Bruksanvisning" style="cursor:pointer; font-size:1.3rem;">❓</span></div>
   <div style="margin-top:14px;"><a href="#" onclick="showWhatsNew(); return false;" style="color:#9fb3d1; text-decoration:underline;">Nytt i denne versjonen</a></div>
 </div>
+
+<!-- v3.17: rollevalg ved oppstart – Sjef, Assistent eller LIVE-skjerm -->
+<div id="rolleView" style="display:none; position:fixed; inset:0; z-index:90; background:#0a0f19; overflow:auto; padding:24px; flex-direction:column; align-items:center; justify-content:center;">
+  <div id="rolleVelg" style="max-width:560px; width:100%;">
+    <h2 style="text-align:center; margin-bottom:6px;">Hva skal denne enheten brukes som?</h2>
+    <p class="info" style="text-align:center;">Rollene kan byttes senere med «🔄 Bytt rolle».</p>
+    <button style="display:block; width:100%; text-align:left; background:#111722; border:2px solid #2563eb; border-radius:12px; padding:14px; margin-top:12px; color:inherit; font:inherit; cursor:pointer;" onclick="velgRolle('sjef')">
+      <b style="font-size:1.05rem;">1 · Sjef</b> – tar tider og holder styr på alle data
+      <span style="display:block; color:#9fb3d1; font-size:.85rem; margin-top:6px;">Kan brukes uten andre enheter tilkoblet.</span>
+    </button>
+    <button style="display:block; width:100%; text-align:left; background:#111722; border:1px solid #263043; border-radius:12px; padding:14px; margin-top:12px; color:inherit; font:inherit; cursor:pointer;" onclick="velgRolle('assistent')">
+      <b style="font-size:1.05rem;">2 · Assistent</b> – hjelper sjefen med å avvikle løp
+      <span style="display:block; color:#9fb3d1; font-size:.85rem; margin-top:6px;">Kan brukes for å legge inn data og fjernstarte og -stoppe løp mm.</span>
+    </button>
+    <button style="display:block; width:100%; text-align:left; background:#111722; border:1px solid #263043; border-radius:12px; padding:14px; margin-top:12px; color:inherit; font:inherit; cursor:pointer;" onclick="velgRolle('live')">
+      <b style="font-size:1.05rem;">3 · LIVE-skjerm</b> – viser løpsutvikling og resultater
+      <span style="display:block; color:#9fb3d1; font-size:.85rem; margin-top:6px;">Kan være en mobil, en iPad, et nettbrett eller en smart-TV med nettleser.</span>
+    </button>
+  </div>
+  <div id="rolleKoble" style="display:none; max-width:560px; width:100%; text-align:center;">
+    <h2 id="rolleKobleTittel" style="margin-bottom:8px;"></h2>
+    <p class="info" id="rolleKobleInfo" style="margin-bottom:14px;"></p>
+    <div class="row" style="justify-content:center;">
+      <input type="text" id="rolleKodeInput" maxlength="4" style="width:110px; text-transform:uppercase; font-size:1.2rem; text-align:center;" placeholder="KODE" />
+      <button class="primary" style="font-weight:700;" onclick="rolleKobleTil()">Koble til</button>
+    </div>
+    <div id="rolleKobleStatus" class="info" style="margin-top:10px;"></div>
+    <p class="info" id="rolleTvTips" style="display:none; margin-top:14px;">💡 Tips: på en smart-TV kan du også vise løpet ved å dele skjermen fra en mobil (AirPlay, Chromecast eller skjermdeling på TV-en).</p>
+    <button style="margin-top:18px;" onclick="visRollevalg()">← Bytt rolle</button>
+  </div>
+</div>
+<!-- v3.18: skjult filvalg for bilfoto i biblioteket -->
+<input type="file" id="bilFotoInput" accept="image/*" style="display:none;" onchange="bilFotoValgt(this)" />
 
 <div id="viewSpectator" style="display:none;">
   <div id="specClubHead" style="display:none; align-items:center; gap:12px; margin-bottom:8px; padding:8px 0;"></div>
@@ -473,6 +498,7 @@
   <div id="specLanes"></div>
   <button class="primary" style="margin-top:14px;" onclick="toggleSpecHistory()">📜 Historikk</button>
   <button style="margin-top:14px;" onclick="openHelp()">📖 Bruksanvisning</button>
+  <button style="margin-top:14px;" onclick="byttRolle()">🔄 Bytt rolle</button>
   <div id="specHistory" style="display:none; margin-top:10px;"></div>
 </div>
 
@@ -496,6 +522,7 @@
     <p class="info" id="ctrlStatus" style="margin-top:10px;">Ikke tilkoblet.</p>
     <div class="row" style="margin-top:8px;">
       <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
+      <button onclick="byttRolle()">🔄 Bytt rolle</button>
     </div>
   </div>
   <div class="card" id="ctrlResultatCard" style="display:none; margin-top:12px;">
@@ -571,10 +598,18 @@
 
 <div id="fotoView" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:60; align-items:center; justify-content:center; flex-direction:column; padding:20px;" onclick="if(event.target===this) closeFotoView()">
   <img id="fotoViewImg" alt="Banefoto" style="max-width:95vw; max-height:70vh; border-radius:12px;" />
+
   <div class="row" style="margin-top:16px;">
     <button class="primary" onclick="document.getElementById('baneFoto').click()">📷 Bytt foto</button>
     <button class="danger" onclick="slettBanefoto(); closeFotoView();">Slett foto</button>
     <button onclick="closeFotoView()">Lukk</button>
+  </div>
+</div>
+
+<div id="soneView" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:60; align-items:center; justify-content:center; flex-direction:column; padding:20px;" onclick="if(event.target===this) closeSoneView()">
+  <img id="soneViewImg" alt="Soneoppsett" style="max-width:95vw; max-height:75vh; border-radius:12px;" />
+  <div class="row" style="margin-top:16px;">
+    <button onclick="closeSoneView()">✖ Lukk</button>
   </div>
 </div>
 
@@ -1278,6 +1313,24 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.18", date:"30.12.2026", items:[
+    "Bilene i biblioteket kan nå få foto: trykk 📷 på bilen i kortet «👥 Førere/lag/biler», velg et bilde, så komprimeres det automatisk til en liten utgave og vises som miniatyr i listen – trykk 📷 igjen for å bytte bildet",
+    "Bilbiblioteket rommer maks 100 biler; fotoene følger med i sikkerhetskopien og slettes sammen med bilen de tilhører"
+  ]},
+  { v:"v3.17", date:"30.12.2026", items:[
+    "Ved oppstart spør appen hvilken rolle enheten skal brukes som: «Sjef» (tar tider og holder styr på alle data – kan brukes uten andre enheter tilkoblet), «Assistent» (hjelper sjefen med å avvikle løp – kan brukes for å legge inn data og fjernstarte og -stoppe løp mm.) eller «LIVE-skjerm» (viser løpsutvikling og resultater – kan være en mobil, en iPad, et nettbrett eller en smart-TV med nettleser)",
+    "Assistent og LIVE-skjerm går rett til en koble-opp-modus som venter på delingskoden fra sjefen; rollen huskes på enheten og kan byttes når som helst med «🔄 Bytt rolle»",
+    "Delingskortet på sjefen viser bare start/stopp og koden – tilkobling skjer via rollevalget på de andre enhetene, som taster inn koden der",
+    "Venteskjermen for LIVE-skjerm gir et tips om at man også kan vise løpet på smart-TV ved å dele skjermen fra en mobil (AirPlay, Chromecast eller skjermdeling)"
+  ]},
+  { v:"v3.16", date:"30.12.2026", items:[
+    "Soneoppsettet kan nå lagres på banen: knappen «💾 Lagre soner + bilde» i kamera-kortet lagrer sonene og tar et kontrollbilde av kamerabildet med sonene tegnet inn – trykk på bildet for å se det stort",
+    "Når en bane velges i Løp-fanen, legges banens lagrede soneoppsett automatisk inn (med riktig antall spor), med beskjed om å teste sonene før start – under pågående løp utsettes innlasting til etter målgang",
+    "Lagret soneoppsett kan slettes fra banen (sonene som står i appen blir stående), og det følger med i sikkerhetskopien"
+  ]},
+  { v:"v3.15", date:"29.12.2026", items:[
+    "Bruksanvisningen bruker nå finnk27.github.io/Bilbane-timer-pro som eksempeladresse"
+  ]},
   { v:"v3.14", date:"29.12.2026", items:[
     "Delingskortet er delt i tre felter i naturlig rekkefølge: «1 · Start deling på tidtakeren» (med koden), «2 · Koble til som LIVE-skjerm» og «3 · Koble til som kontroll-enhet» – feltene har samme stil, og live-skjerm-feltet er markert tydeligst med blå ramme og primærknapp",
     "Live-skjermen viser nå tydelig om tilkoblingen til tidtakeren virker: «Tilkoblet tidtakeren ✓ – venter på løpsdata...» når datalinjen er åpen, og en forklarende feilmelding med sjekkliste hvis tidtakeren ikke svarer (deling av, annet Wi-Fi/VPN, eller tidtakeren låst/i bakgrunn) – «Venter på data» står ikke lenger fast uten forklaring",
@@ -1626,7 +1679,7 @@ const APP_VERSION = CHANGELOG[0].v;
 const HELP_HTML = `
 <h3>1. Kom i gang på mobilen</h3>
 <ol>
-  <li>Åpne appens adresse i Safari (f.eks. finnk27.github.io/Bilbane-timer/) og gi kameratillatelse.</li>
+  <li>Åpne appens adresse i Safari (f.eks. finnk27.github.io/Bilbane-timer-pro/) og gi kameratillatelse.</li>
   <li>Trykk Del → «Legg til på hjem-skjermen» for fullskjerm-app med eget ikon.</li>
   <li>Ved oppstart: trykk «Start appen» på åpningsskjermen. Første berøring aktiverer lyden. Sjekk at versjonstallet er nyeste.</li>
 </ol>
@@ -1638,6 +1691,7 @@ const HELP_HTML = `
   <li>Velg bil i «Tegn sone»-raden og dra med fingeren der bilen krysser mållinjen. Gjenta for hver bil.</li>
   <li>Juster «Følsomhet» i Oppsett-fanen (lavere = mer følsom) og «Minste rundetid» i Løp-fanen (standard 2 sek).</li>
   <li>Trykk «🧪 Test soner» for å prøve triggingen uten å starte løp: kjør bilene forbi mållinjen og se bevegelsen per spor live mot terskelen (rød strek). Ved hver registrert passering blinker hele raden i sporfargen og et stort banner i sporfargen vises («🏁 PASSERING · spornavn»), i tillegg til lyd og passeringsteller. Juster følsomheten mens bilene kjører. Ingenting lagres i historikken.</li>
+  <li><b>Soneoppsett per bane:</b> trykk «💾 Lagre soner + bilde» i kortet «Soneoppsett på banen», så lagres sonene på den valgte banen, og det tas et kontrollbilde av kamerabildet med sonene tegnet inn (trykk på bildet for å se det stort). Neste gang banen velges i Løp-fanen, legges soneoppsettet automatisk inn med riktig antall spor – åpne kamera-kortet og bruk «🧪 Test soner» for å sjekke at sonene fortsatt treffer før start, og juster eventuelt og lagre på nytt. Trykk «🗑 Slett» for å fjerne det lagrede oppsettet fra banen (sonene i appen blir stående).</li>
 </ol>
 <p>Hele oppsettet (soner, følsomhet, minstetid, lysvalg, spor og navn) lagres varig og gjenopprettes automatisk ved neste oppstart.</p>
 
@@ -1656,6 +1710,7 @@ const HELP_HTML = `
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> velges i Løp-fanen («Bane for løpet»); velges en lagret bane, vises en hake «✓ navn» i Oppsett-fanens banekort som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i kortet «🏁 Baner» i Oppsett-fanen (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
   <li><b>Klubb/arrangør:</b> valgfritt navn (og klubblogo) som legges inn i kortet «🎪 Klubb og arrangør» i Oppsett-fanen; vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
+  <li><b>Førere/lag/biler:</b> førere, lag og bilmerker legges inn i kortet «👥 Førere/lag/biler» i Oppsett-fanen og kan hurtigvelges på sporene. Fra v3.18 kan hver bil få et lite foto: trykk 📷 på bilen og velg et bilde, som komprimeres til en liten utgave og vises som miniatyr i listen (trykk 📷 igjen for å bytte). Biblioteket rommer maks 100 biler, og fotoene følger med i sikkerhetskopien.</li>
 </ul>
 
 <h3>5. Under løpet: startlys, GO! og falskstart</h3>
@@ -1699,19 +1754,19 @@ const HELP_HTML = `
 <p><b>Klubb med ulike telefoner:</b> ta sikkerhetskopi på hver telefon etter kvelden og flett inn på klubbtelefonen. Da samles alle løpene og rekordene på ett sted uten duplikater.</p>
 
 <h3>10. Live-skjerm på iPad, PC eller smart-TV</h3>
-<p>Som skjerm kan enhver enhet med moderne nettleser brukes: iPad, PC, nettbrett og smart-TV som kan vise vanlige nettsider. På en smart-TV: åpne appens adresse i TV-ens nettleser og tast delingskoden, eller bruk ?se=KODE-adressen direkte (enklest, slipper tastatur).</p>
+<p>Enhver enhet med moderne nettleser kan brukes som LIVE-skjerm: iPad, PC, nettbrett og smart-TV som kan vise vanlige nettsider. Når appen åpnes, spør den hvilken rolle enheten skal brukes som (v3.17): velg «LIVE-skjerm», så kommer enheten rett til en koble-opp-skjerm som venter på delingskoden fra sjefen (tidtakeren). Rollen huskes på enheten og kan byttes med «🔄 Bytt rolle». På en smart-TV kan du også bruke ?se=KODE-adressen direkte (enklest, slipper tastatur), eller dele skjermen fra en mobil med AirPlay, Chromecast eller skjermdeling.</p>
 <ol>
-  <li>På tidtakeren: Oppsett-fanen → kortet «📡 Deling» → «Start deling» → noter koden (fire bokstaver, f.eks. NRSA).</li>
-  <li>På iPad: åpne samme adresse, tast koden i «Se live som skjerm» → «Koble til». Skjermen viser tid, rundetelling og beste runde for alle, live.</li>
+  <li>På tidtakeren (sjefen): Oppsett-fanen → kortet «📡 Deling» → «Start deling» → noter koden (fire bokstaver, f.eks. NRSA).</li>
+  <li>På skjermenheten: åpne samme adresse, velg rollen «LIVE-skjerm» ved oppstart og tast inn koden → «Koble til». Skjermen viser tid, rundetelling og beste runde for alle, live.</li>
   <li>Enklest: legg til hjem-skjermen med ?se=KODE bak adressen, da starter skjermen direkte.</li>
 </ol>
 <p>Skjermen viser også klubbnavnet, passasjelydene, målfanfaren, og i treningsmodus beste rundetid med fører/lag/bil øverst, likt med hovedskjermen. Historikk-knappen på skjermen viser de siste løpene.</p>
 
-<h3>10b. Kontroll-enhet: styr løpene fra mobil, iPad eller Mac/PC (nytt i 2.0)</h3>
-<p>En kontroll-enhet starter og styrer løpene på avstand, mens tidtakeren (mobil med kamera) står i stativet og rører ingenting underveis. Kontroll-enheten kan være en mobil, iPad eller Mac/PC med nettleser – samme krav som live-skjermen (moderne nettleser og samme Wi-Fi).</p>
+<h3>10b. Assistent (kontroll-enhet): styr løpene fra mobil, iPad eller Mac/PC (nytt i 2.0)</h3>
+<p>En assistent-enhet starter og styrer løpene på avstand, mens sjefen (tidtakeren, mobil med kamera) står i stativet og rører ingenting underveis. Når appen åpnes på assistenten, velger du rollen «Assistent» (v3.17), og enheten kommer rett til en koble-opp-skjerm som venter på delingskoden. Assistenten kan være en mobil, iPad eller Mac/PC med nettleser – samme krav som live-skjermen (moderne nettleser og samme Wi-Fi).</p>
 <ol>
-  <li>På tidtakeren: Oppsett-fanen → kortet «📡 Deling» → «Start deling» → noter koden.</li>
-  <li>På kontroll-enheten: åpne samme adresse, tast koden i «Bruk som kontroll-enhet» → «Koble til». Eller legg til hjem-skjermen med <b>?kontroll=KODE</b> bak adressen.</li>
+  <li>På tidtakeren (sjefen): Oppsett-fanen → kortet «📡 Deling» → «Start deling» → noter koden.</li>
+  <li>På assistenten: åpne samme adresse, velg rollen «Assistent» ved oppstart og tast inn koden → «Koble til». Eller legg til hjem-skjermen med <b>?kontroll=KODE</b> bak adressen.</li>
   <li>Kontrollvisningen viser klokke, status og rundetall per bil, live. Knappene: <b>🏁 Start</b> (bruker oppsettet på tidtakeren: modus, lengde, nedtelling og bane), <b>🎯 Mål nå</b>, <b>🏋 Treningsmodus</b>, <b>↺ Nullstill</b> (trening) og <b>✖ Avbryt</b>.</li>
   <li>Tidtakeren bekrefter hver kommando med en statusmelding på kontrollenheten. Kamera, soner, resultater og historikk holdes på tidtakeren.</li>
   <li>Sluttresultatet vises på kontrollenheten like etter målgang, med samme informasjon og tabell som på tidtakeren: plassering, spor, bil, runder, beste rundetid og løpstid (v2.31).</li>
@@ -2694,7 +2749,7 @@ function baneVelg(){
   const sel = document.getElementById("banePick");
   const v = sel.value;
   if(v === "__ny"){ sel.value = ""; showTab("setup"); apneKort("Baner"); visBaneInput(); return; }
-  if(v){ document.getElementById("baneName").value = v; renderBaneUI(); }
+  if(v){ document.getElementById("baneName").value = v; renderBaneUI(); lastSoneoppsett(v); }
 }
 // vis inntastingsfeltet for et nytt banenavn (og skjul haken)
 function visBaneInput(){
@@ -2717,6 +2772,96 @@ function lagreBaneData(){
   }
   saveBaner(b); renderBaneUI();
   msg("Banedata for «" + navn + "» er lagret.", "ok");
+}
+// ---------- v3.16: soneoppsett per bane (soner + kontrollbilde) ----------
+// sonene lagres på banen og legges inn automatisk når banen velges i Løp-fanen
+function lastSoneoppsett(navn){
+  const t = loadBaner().find(x=>x.navn===navn);
+  if(!t || !Array.isArray(t.soner) || !t.soner.length) return;
+  if(state.race){ msg("Løpet pågår – soneoppsettet for «" + navn + "» legges inn når løpet er ferdig. Velg banen på nytt etter målgang."); return; }
+  const lc = Math.min(4, Math.max(1, t.sonerSpor || t.soner.length));
+  setLaneCount(lc);
+  state.zones = [];
+  for(let i=0;i<lc;i++) state.zones.push(t.soner[i] || null);
+  state.activeLane = 0;
+  saveSetup(); drawZones(); renderSoneUI();
+  msg("Soneoppsettet for «" + navn + "» er lagt inn (" + lc + " spor) – åpne «📷 Kamera og soner» og test sonene før start.", "ok");
+}
+// ta et kontrollbilde: gjeldende kamerabilde med sonene tegnet oppå (liten JPEG)
+function taSoneBilde(){
+  try{
+    if(!state.camRunning || !video.videoWidth) return null;
+    const maks = 480;
+    const skala = Math.min(1, maks/video.videoWidth);
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(video.videoWidth*skala));
+    c.height = Math.max(1, Math.round(video.videoHeight*skala));
+    const ctx = c.getContext("2d");
+    ctx.drawImage(video, 0, 0, c.width, c.height);
+    state.zones.forEach((z,i)=>{
+      if(!z) return;
+      const x=z.x*c.width, y=z.y*c.height, w=z.w*c.width, h=z.h*c.height;
+      ctx.strokeStyle = LANE_COLORS[i];
+      ctx.lineWidth = Math.max(2, Math.round(c.width/240));
+      ctx.setLineDash([8,6]);
+      ctx.strokeRect(x,y,w,h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = LANE_COLORS[i];
+      ctx.font = "bold " + Math.max(12, Math.round(c.width/24)) + "px sans-serif";
+      ctx.fillText(String(i+1), x+4, y+Math.round(c.width/20));
+    });
+    return c.toDataURL("image/jpeg", 0.7);
+  }catch(e){ return null; }
+}
+function lagreSoneoppsett(){
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const b = loadBaner(); const t = b.find(x=>x.navn===navn);
+  if(!t){ msg("Velg en lagret bane først (Løp-fanen), så lagres soneoppsettet på riktig bane.", "err"); return; }
+  const harSoner = state.zones.some(z=>z);
+  if(!harSoner){ msg("Det er ikke tegnet noen soner ennå – tegn dem først, eller slå på kameraet.", "err"); return; }
+  t.soner = state.zones.slice();
+  t.sonerSpor = state.laneCount;
+  t.soneBilde = taSoneBilde();
+  saveBaner(b); renderSoneUI(); oppdaterKortStatus();
+  msg(t.soneBilde
+    ? "Soneoppsettet er lagret på banen «" + navn + "», med kontrollbilde av hvordan sonene sto."
+    : "Soneoppsettet er lagret på banen «" + navn + "». Slå på kameraet neste gang, så tas det også et kontrollbilde.", "ok");
+}
+function slettSoneoppsett(){
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const b = loadBaner(); const t = b.find(x=>x.navn===navn);
+  if(!t || !Array.isArray(t.soner) || !t.soner.length){ msg("Denne banen har ikke noe lagret soneoppsett.", "err"); return; }
+  if(!confirm("Slette soneoppsettet på banen «" + navn + "»? Sonene som står nå, blir ikke endret – bare det lagrede oppsettet fjernes.")) return;
+  delete t.soner; delete t.sonerSpor; delete t.soneBilde;
+  saveBaner(b); renderSoneUI(); oppdaterKortStatus();
+  msg("Lagret soneoppsett på «" + navn + "» er slettet.");
+}
+function visSoneBilde(){
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const t = navn ? loadBaner().find(x=>x.navn===navn) : null;
+  if(!t || !t.soneBilde) return;
+  document.getElementById("soneViewImg").src = t.soneBilde;
+  document.getElementById("soneView").style.display = "flex";
+}
+function closeSoneView(){ document.getElementById("soneView").style.display = "none"; }
+// oppdaterer «Soneoppsett på banen»-kortet i kamera-kortet
+function renderSoneUI(){
+  const info = document.getElementById("soneLagretInfo");
+  if(!info) return;
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const t = navn ? loadBaner().find(x=>x.navn===navn) : null;
+  const img = document.getElementById("soneLagretImg"), del = document.getElementById("btnSoneSlett");
+  const har = t && Array.isArray(t.soner) && t.soner.length;
+  if(!har){
+    if(img){ img.removeAttribute("src"); img.style.display = "none"; }
+    if(del) del.style.display = "none";
+    info.textContent = t ? "Ingen soneoppsett lagret på «" + navn + "» ennå." : "Velg en bane (Løp-fanen), tegn sonene, og trykk «Lagre» – neste gang banen velges, følger soneoppsettet med automatisk.";
+  } else {
+    if(img && t.soneBilde){ img.src = t.soneBilde; img.style.display = ""; } else if(img){ img.removeAttribute("src"); img.style.display = "none"; }
+    if(del) del.style.display = "";
+    info.textContent = "Lagret på «" + navn + "» (" + (t.sonerSpor || t.soner.length) + " spor)" +
+      (t.soneBilde ? " – trykk på bildet for å se hvordan sonene sto da de ble lagret." : " (uten kontrollbilde).");
+  }
 }
 // banens rekord: beste rundetid på banen, med spor, fører og dato (v3.11)
 function baneRekordInfo(t){
@@ -2835,7 +2980,7 @@ function renderBaneUI(){
     if(bf) bf.textContent = "📷 Legg til banefoto";
     img.title = "";
   }
-  oppdaterKortStatus();
+  renderSoneUI(); oppdaterKortStatus();
 }
 // skaler bildet ned i appen (maks bredde, JPEG), lagrer bare den lille utgaven
 function downscaleImage(file, maxW, cb){
@@ -2917,7 +3062,9 @@ function leggTilBil(){
   const n = (document.getElementById("nyBil").value||"").trim();
   if(!n){ msg("Skriv bilmerket.", "err"); return; }
   const b = loadBib();
+  if(b.biler.length >= 100){ msg("Bilbiblioteket rommer maks 100 biler. Slett noen biler først.", "err"); return; }
   if(b.biler.some(x=>x.toLowerCase()===n.toLowerCase())){ msg("Bilen finnes fra før.", "err"); return; }
+  if(!b.bilerFoto) b.bilerFoto = {};
   b.biler.push(n); b.biler.sort((a,c)=>a.localeCompare(c,"nb"));
   saveBib(b); document.getElementById("nyBil").value="";
   renderBib(); renderCarNames();
@@ -2927,13 +3074,36 @@ function slettForer(i){
   const b = loadBib(); b.forere.splice(i,1); saveBib(b); renderBib(); renderCarNames();
 }
 function slettBil(i){
-  const b = loadBib(); b.biler.splice(i,1); saveBib(b); renderBib(); renderCarNames();
+  const b = loadBib(); const navn = b.biler[i]; b.biler.splice(i,1);
+  if(b.bilerFoto) delete b.bilerFoto[navn]; // v3.18: fotoet følger bilen ut
+  saveBib(b); renderBib(); renderCarNames();
+}
+// v3.18: foto av bilene i biblioteket – lagres som små komprimerte utgaver (maks 100 biler)
+let bilFotoNavn = null;
+function bilFotoKlikk(i){
+  const b = loadBib(); const navn = b.biler[i]; if(!navn) return;
+  bilFotoNavn = navn;
+  document.getElementById("bilFotoInput").click();
+}
+function bilFotoValgt(inp){
+  const f = inp.files && inp.files[0];
+  if(!f || !bilFotoNavn){ inp.value = ""; return; }
+  const navn = bilFotoNavn; bilFotoNavn = null;
+  downscaleImage(f, 220, data=>{
+    const b = loadBib(); if(!b.bilerFoto) b.bilerFoto = {};
+    b.bilerFoto[navn] = data; saveBib(b); renderBib();
+    msg("Foto lagret for «" + navn + "».", "ok");
+  });
+  inp.value = "";
 }
 function renderBib(){
   const el = document.getElementById("bibListe"); if(!el) return;
   const b = loadBib();
   const f = b.forere.map((x,i)=>`<span class="pill">${esc(x.navn)}${x.lag?" · "+esc(x.lag):""} <span style="cursor:pointer;" onclick="slettForer(${i})" title="Slett">✕</span></span>`).join(" ");
-  const c = b.biler.map((x,i)=>`<span class="pill">${esc(x)} <span style="cursor:pointer;" onclick="slettBil(${i})" title="Slett">✕</span></span>`).join(" ");
+  const c = b.biler.map((x,i)=>{
+    const foto = b.bilerFoto && b.bilerFoto[x]; // v3.18: miniatyr hvis bilen har foto
+    return `<span class="pill">${foto ? `<img src="${foto}" alt="" style="height:22px; vertical-align:middle; border-radius:4px; margin-right:4px;" /> ` : ""}${esc(x)} <span style="cursor:pointer;" onclick="bilFotoKlikk(${i})" title="Legg til eller bytt foto">📷</span> <span style="cursor:pointer;" onclick="slettBil(${i})" title="Slett">✕</span></span>`;
+  }).join(" ");
   el.innerHTML = `<div><b>Førere:</b> ${f || "ingen ennå"}</div><div style="margin-top:6px;"><b>Biler:</b> ${c || "ingen ennå"}</div>`;
   oppdaterKortStatus();
 }
@@ -3242,6 +3412,12 @@ function flettData(d){
   });
   ((d.bibliotek && d.bibliotek.biler) || []).forEach(b=>{
     if(!bib.biler.some(x=>String(x).toLowerCase()===String(b).toLowerCase())){ bib.biler.push(b); nyeBiler++; }
+  });
+  // v3.18: bilfotoene fra kopien føres inn der bilen finnes lokalt og ikke har foto fra før
+  const innF = (d.bibliotek && d.bibliotek.bilerFoto) || {};
+  if(!bib.bilerFoto) bib.bilerFoto = {};
+  Object.keys(innF).forEach(n=>{
+    if(bib.biler.some(x=>String(x).toLowerCase()===n.toLowerCase()) && !bib.bilerFoto[n]) bib.bilerFoto[n] = innF[n];
   });
   bib.forere.sort((a,c)=>a.navn.localeCompare(c.navn,"nb"));
   bib.biler.sort((a,c)=>String(a).localeCompare(String(c),"nb"));
@@ -4094,6 +4270,67 @@ function broadcastState(force){
   lastBroadcast = now();
   const p = broadcastPayload();
   shareConns.forEach(c=>{ try{ if(c.open) c.send(p); }catch(e){} });
+}
+
+// ---------- Rollevalg ved oppstart (v3.17) ----------
+// Sjef = tidtakeren (hjernen), Assistent = kontroll-enheten, LIVE-skjerm = skjermvisning.
+// Rollen huskes på enheten; dyplenker (?se=/?kontroll=) går fortsatt rett til visningen.
+let valgtRolle = "";
+function lastRolle(){ try{ return localStorage.getItem("bilbane_rolle") || ""; }catch(e){ return ""; } }
+function lagreRolle(r){ valgtRolle = r; try{ localStorage.setItem("bilbane_rolle", r); }catch(e){} }
+function visRollevalg(){
+  const el = document.getElementById("rolleView"); if(!el) return;
+  document.getElementById("rolleVelg").style.display = "";
+  document.getElementById("rolleKoble").style.display = "none";
+  el.style.display = "flex";
+}
+function velgRolle(r){
+  lagreRolle(r);
+  const el = document.getElementById("rolleView");
+  if(r === "sjef"){
+    if(el) el.style.display = "none";
+    msg("Rolle: Sjef – denne enheten tar tider og holder styr på alle data.", "ok");
+    return;
+  }
+  // assistent og LIVE-skjerm går rett til koble-opp-modus og venter på delingskoden fra sjefen
+  if(el) el.style.display = "flex";
+  document.getElementById("rolleVelg").style.display = "none";
+  document.getElementById("rolleKoble").style.display = "";
+  document.getElementById("rolleKobleTittel").textContent = r === "assistent" ? "🎮 Assistent – koble til sjefen" : "📺 LIVE-skjerm – koble til sjefen";
+  document.getElementById("rolleKobleInfo").textContent = r === "assistent"
+    ? "Skriv inn delingskoden som vises på sjefen (tidtakeren). Deretter kan du legge inn data og fjernstarte og -stoppe løp."
+    : "Skriv inn delingskoden som vises på sjefen (tidtakeren). Løpsutviklingen og resultatene vises her etter hvert.";
+  document.getElementById("rolleTvTips").style.display = r === "assistent" ? "none" : "";
+  const inp = document.getElementById("rolleKodeInput");
+  inp.value = ""; inp.focus();
+}
+function rolleKobleTil(){
+  const kode = (document.getElementById("rolleKodeInput").value || "").trim().toUpperCase();
+  const st = document.getElementById("rolleKobleStatus");
+  if(!kode){ st.textContent = "Skriv inn delingskoden fra sjefen."; return; }
+  if(!peerLibOK()){ st.textContent = "Deling utilgjengelig her – åpne appen fra adressen (GitHub Pages), ikke i forhåndsvisning."; return; }
+  st.textContent = "Kobler til sjefen...";
+  document.getElementById("rolleView").style.display = "none";
+  if(valgtRolle === "assistent") joinControl(kode); else joinSpectator(kode);
+}
+function byttRolle(){
+  try{ localStorage.removeItem("bilbane_rolle"); }catch(e){}
+  valgtRolle = "";
+  ["viewSpectator","viewControl"].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = "none"; });
+  visRollevalg();
+}
+// «Start appen»-knappen: skjul åpningsskjermen og vis rollevalget (eller lagret rolle)
+function startAppen(){
+  closeSplash();
+  const rv = document.getElementById("rolleView"); if(rv) rv.style.display = "none";
+  try{
+    const p = new URLSearchParams(location.search);
+    if(p.get("se") || p.get("kontroll") || p.get("k")) return; // dyplenke går rett til skjerm/kontroll
+  }catch(e){}
+  const r = lastRolle();
+  if(!r){ visRollevalg(); return; }   // ingen rolle valgt ennå – spør
+  if(r === "sjef") return;            // sjefen går rett til appen
+  velgRolle(r);                        // lagret assistent/live-skjerm venter på koden
 }
 
 // ---------- Skjermmodus (mottaker) ----------
