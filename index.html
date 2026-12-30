@@ -70,8 +70,8 @@
     th, td { padding:4px 5px; }
     input, select { padding:9px; font-size:.95rem; }
     /* løpsknappene: full bredde på Start, to per rad for resten – store trykkflater */
-    #raceCtrlCard .row, #ctrlBtnCard > .row:first-of-type { flex-direction:column; align-items:stretch; gap:8px; }
-    #raceCtrlCard .row > div:nth-of-type(2), #ctrlBtnCard > .row:first-of-type > div:nth-of-type(2) { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; } /* knapperaden blir flexbar */
+    #raceCtrlCard .row, #ctrlBtnCard .row { flex-direction:column; align-items:stretch; gap:8px; }
+    #raceCtrlCard .row > div:nth-of-type(2), #ctrlBtnCard .row > div:nth-of-type(2) { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; } /* knapperaden blir flexbar */
     #raceCtrlCard button, #ctrlBtnCard button { flex:1 1 calc(50% - 8px); }
     #raceCtrlCard #btnStart, #ctrlBtnCard #ctrlStart { flex:1 1 100%; }
     #raceCtrlCard #btnTrainReset, #ctrlBtnCard #ctrlReset { flex:1 1 100%; } /* v3.25: nullstill-knappen (treningsmodus) får egen rad */
@@ -558,21 +558,15 @@
         <div id="ctrlStartModusTxt" style="color:#9fb3d1; font-size:.8rem; margin-top:6px;"></div>
       </div>
       <div>
-        <div class="row" style="justify-content:center; flex-wrap:wrap;">
-          <button class="primary" id="ctrlStart" style="padding:20px 38px; font-size:1.4rem; font-weight:700; border-radius:16px;" onclick="sendCtrlCmd('start')">🏁 Start</button>
-          <button id="ctrlFinish" onclick="sendCtrlCmd('maal')">🎯 Mål nå</button>
-          <button class="danger" onclick="sendCtrlCmd('avbryt')">✖ Avbryt</button>
-          <button id="ctrlTrain" onclick="sendCtrlCmd('trening')">🏋 Treningsmodus</button>
-          <button id="ctrlSortLead" onclick="sendCtrlCmd('sortlead')">⇅ Leder øverst: på</button>
-          <button id="ctrlReset" style="display:none;" onclick="sendCtrlCmd('nullstill')">↺ Nullstill</button>
-        </div>
+        <button class="primary" id="ctrlStart" style="padding:20px 38px; font-size:1.4rem; font-weight:700; border-radius:16px;" onclick="sendCtrlCmd('start')">🏁 Start</button>
+        <button id="ctrlFinish" onclick="sendCtrlCmd('maal')">🎯 Mål nå</button>
+        <button class="danger" onclick="sendCtrlCmd('avbryt')">✖ Avbryt</button>
+        <button id="ctrlTrain" onclick="sendCtrlCmd('trening')">🏋 Treningsmodus</button>
+        <button id="ctrlSortLead" onclick="sendCtrlCmd('sortlead')">⇅ Leder øverst: på</button>
+        <button id="ctrlReset" style="display:none;" onclick="sendCtrlCmd('nullstill')">↺ Nullstill</button>
       </div>
     </div>
     <p class="info" id="ctrlStatus" style="margin-top:10px;">Ikke tilkoblet.</p>
-    <div class="row" style="margin-top:8px;">
-      <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
-      <button onclick="byttRolle()">🔄 Bytt rolle</button>
-    </div>
   </div>
   <div class="card" id="ctrlResultatCard" style="display:none; margin-top:12px;">
     <div id="ctrlResultat"></div>
@@ -606,7 +600,11 @@
     </div>
     <div id="ctrlNames"></div>
     <div class="row" style="margin-top:8px;">
-      <button class="primary" onclick="sendCtrlSetup()">💾 Send oppsett til tidtakeren</button>
+      <button class="primary" onclick="sendCtrlSetup()">💾 Send oppsett til sjefen</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button id="ctrlRejoinBtn" onclick="kobleCtrlPaaNytt()">🔄 Koble til på nytt</button>
+      <button onclick="byttRolle()">🔄 Bytt rolle</button>
     </div>
   </div>
   <div class="card" style="margin-top:12px;">
@@ -1380,6 +1378,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.26", date:"30.12.2026", items:[
+    "Start-kortet på assistenten følger nå samme mobiloppsett som hos sjefen: Start i full bredde, «Mål nå» og «Avbryt» side om side, «Treningsmodus» og «⇅ Leder øverst» side om side, og «Nullstill» nederst i full bredde (tidligere lå alle knappene i full bredde hver)",
+    "På assistenten er «🔄 Koble til på nytt» og «🔄 Bytt rolle» flyttet fra start-kortet til rett under «💾 Send oppsett til sjefen», og knappen heter nå «Send oppsett til sjefen» i stedet for «Send oppsett til tidtakeren»"
+  ]},
   { v:"v3.25", date:"30.12.2026", items:[
     "Start-kortet har nå lik oppbygging hos sjefen og assistenten: Start-knappen øverst i full bredde, under den «Mål nå» og «Avbryt» som deler bredden, og under igjen «Treningsmodus» og sorteringsknappen side om side – «Nullstill» (treningsmodus) ligger nederst i full bredde",
     "Assistenten har fått sorteringsknappen «⇅ Leder øverst»: den bytter rekkefølgen på bil-kortene på tidtakeren, og knappen viser alltid sjefens gjeldende valg"
@@ -1876,7 +1878,7 @@ const HELP_HTML = `
 <p><b>Løpsvisning som på tidtakeren (v2.21):</b> bilene vises i samme rekkefølge som på tidtakeren – den ledende bilen øverst underveis, og vinneren øverst med plasseringer nedover når målet er nådd.</p>
 <p><b>Kamera-følsomhet (v2.21):</b> justeringen ligger i kortet «📷 Kamera-følsomhet på tidtakeren», som åpnes med «Åpne»-knappen. Følsomheten kan sendes til tidtakeren også mens et løp pågår; sonene må fortsatt tegnes på tidtakeren.</p>
 <p><b>Gjenoppkobling (v2.22):</b> hvis forbindelsen til tidtakeren ryker (f.eks. når telefonen sover eller nettet hopper), kobler kontrollenheten seg automatisk til på nytt – og knappen «🔄 Koble til på nytt» gjør det samme med én gang. Du trenger ikke lenger å laste siden på nytt; historikk og oppsett hentes automatisk når forbindelsen er tilbake. Fra v2.28 sender kontrollen også hjerteslag: svarer ikke tidtakeren på en stund, kobles det til på nytt automatisk, og tidtakeren rydder døde forbindelser og gjenoppretter serverforbindelsen sin selv – statusen «tilkoblet» stemmer da alltid på begge enheter. Fra v2.29 rives en fungerende forbindelse heller ikke lenger ned av signalfeil eller gjenoppkoblingsvakter, og et pågående tilkoblingsforsøk får fred i 15 sekunder – forbindelsen ligger da stille og alt fra kontrollenheten (start, modus, oppsett) virker som det skal. Holder du kontrollenheten i bruk under hele arrangementet, er det likevel lurt å hindre at skjermen låser seg.</p>
-<p><b>Oppsett fra kontrollen (v2.12):</b> kortet «⚙️ Oppsett på tidtakeren» viser banenavn, modus, lengde, nedtelling, minimumstid, følsomhet og bilnavn per spor. Endre og trykk «💾 Send oppsett til tidtakeren». Sonene må fortsatt tegnes på tidtakeren, fordi de følger kamerabildet. Oppsett kan ikke sendes mens et løp pågår.</p>
+<p><b>Oppsett fra kontrollen (v2.12):</b> kortet «⚙️ Oppsett på tidtakeren» viser banenavn, modus, lengde, nedtelling, minimumstid, følsomhet og bilnavn per spor. Endre og trykk «💾 Send oppsett til sjefen» (under knappen ligger også «🔄 Koble til på nytt» og «🔄 Bytt rolle»). Sonene må fortsatt tegnes på tidtakeren, fordi de følger kamerabildet. Oppsett kan ikke sendes mens et løp pågår.</p>
 <p><b>Admin fra kontrollen (v2.13):</b> slett enkeltløp med 🗑-knappen per løp i historikken, slett all historikk eller banerekorder (bekreftelse på kontrollen), og hent sikkerhetskopi ned på kontrollenheten med «⬇ Sikkerhetskopi». Gjenoppretting av en sikkerhetskopi gjøres på tidtakeren, der dataene hører hjemme.</p>
 
 <h3>10c. Turnering: kvalifisering og finaler (nytt i 3.0)</h3>
