@@ -199,7 +199,7 @@
       </div>
     </div>
     <div id="kortForereKropp" style="display:none; margin-top:10px;">
-      <p class="info" style="margin-top:0;">Fører og lag hører sammen; en fører kan kjøre ulike biler. Første gang du taster inn, lagres de her og kan hurtigvelges på sporene i Løp-fanen.</p>
+      <p class="info" style="margin-top:0;">Fører og lag hører sammen; en fører kan kjøre ulike biler. Første gang du taster inn, lagres de her og kan hurtigvelges på sporene i Løp-fanen. Bytter en fører lag, trykker du «🏁 Lag» på raden hans – navn, statistikk og historikk følger med. Trykk ✎ for å endre navn eller slå sammen nesten like navn.</p>
       <div class="row">
         <div>
           <label>Ny fører</label>
@@ -1390,6 +1390,9 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.39", date:"02.01.2027", items:[
+    "Nytt: knappen «🏁 Lag» på hver fører i biblioteket – endre laget til en fører direkte, eller ta det vekk med et tomt svar. Føreren beholder navn, statistikk og historikk"
+  ]},
   { v:"v3.38", date:"02.01.2027", items:[
     "Feilretting: «Sikkerhetskopi (kun biler, førere, lag og baner)» åpnet gjenopprettingsdialogen i stedet for å lage kopi – knappen kaller nå riktig funksjon og deler kopien på samme måte som «alle data»",
     "Tips-meldingen om Fil-appen fikk nå riktig grønn bakgrunn (var gjennomsiktig og uleselig)"
@@ -3447,6 +3450,17 @@ function endreForerNavn(i){
   renderBib(); renderCarNames(); renderRecords(); renderHistory(); renderTurnering();
   msg((finnes ? "Slått sammen: " : "Navnet er endret: ") + "«" + gammel + "» → «" + n + "». Historikk, rekorder, turneringer og oppsett er oppdatert.", "ok");
 }
+// v3.39: endre laget til en fører (tomt svar fjerner laget)
+function endreForerLag(i){
+  const b = loadBib(); const f = b.forere[i];
+  if(!f) return;
+  const ny = prompt("Laget til «" + f.navn + "» (hold feltet tomt og trykk OK for å fjerne laget):", f.lag || "");
+  if(ny === null) return;
+  const l = ny.trim();
+  f.lag = l;
+  saveBib(b); renderBib(); renderCarNames();
+  msg(l ? "«" + f.navn + "» kjører nå for «" + l + "»." : "«" + f.navn + "» har ikke lenger noe lag.", "ok");
+}
 // endre navn på en bil, eller slå sammen to biler (duplikat med skrivefeil)
 function endreBilNavn(i){
   const b = loadBib(); const gammel = b.biler[i];
@@ -3463,6 +3477,17 @@ function endreBilNavn(i){
   byttNavnReferanser("bil", gammel, n);
   renderBib(); renderCarNames(); renderRecords(); renderHistory();
   msg((finnes ? "Slått sammen: " : "Navnet er endret: ") + "«" + gammel + "» → «" + n + "». Historikk, rekorder, turneringer og oppsett er oppdatert.", "ok");
+}
+// v3.39: endre laget til en fører (tomt svar fjerner laget)
+function endreForerLag(i){
+  const b = loadBib(); const f = b.forere[i];
+  if(!f) return;
+  const ny = prompt("Laget til «" + f.navn + "» (hold feltet tomt og trykk OK for å fjerne laget):", f.lag || "");
+  if(ny === null) return;
+  const l = ny.trim();
+  f.lag = l;
+  saveBib(b); renderBib(); renderCarNames();
+  msg(l ? "«" + f.navn + "» kjører nå for «" + l + "»." : "«" + f.navn + "» har ikke lenger noe lag.", "ok");
 }
 // endre navn på en lagret bane: historikk, rekorder og banevalg følger med
 function endreBaneNavn(){
@@ -3544,6 +3569,7 @@ function renderBib(){
     `<div class="row" style="align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0; padding:6px 8px; background:#111722; border-radius:8px;">` +
     `<span style="flex:1 1 120px; font-weight:700;">${esc(x.navn)}${x.lag?` <span class="pill" style="background:#1e2a44; color:#9fb3d1;">${esc(x.lag)}</span>`:""}</span>` +
     `<button style="${knappeStil}" onclick="endreForerNavn(${i})" title="Endre navn / slå sammen">✎</button>` +
+    `<button style="${knappeStil}" onclick="endreForerLag(${i})" title="Endre laget til ${esc(x.navn)}">🏁 Lag</button>` +
     `<button style="${knappeStil} border-color:#991b1b; color:#e08c8c;" onclick="slettForer(${i})" title="Slett ${esc(x.navn)}">✕ Slett</button></div>`).join("");
   const c = b.biler.map((x,i)=>{
     const foto = b.bilerFoto && b.bilerFoto[x]; // v3.18: miniatyr hvis bilen har foto
