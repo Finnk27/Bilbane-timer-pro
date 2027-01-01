@@ -679,6 +679,7 @@
       <button onclick="printBaneTabell()">🖨 Skriv ut / lagre som PDF</button>
       <button onclick="kopierBaneTabell()">📋 Kopier som tekst</button>
     </div>
+    <div class="info" style="margin-top:6px;">Sveip sideveis i boksen for å se alle kolonnene. «✎» endrer banenavnet, «🗑» sletter banen.</div>
     <div id="baneTabellInnhold" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -1395,6 +1396,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.44", date:"03.01.2027", items:[
+    "Baner-tabellen er lagt i en egen boks med ramme som kan sveipes sideveis – den går ikke lenger ut over skjermen, og kolonnene står pent på rad med luft og skillelinjer",
+    "Nye knapper per rad i baner-tabellen: «✎» endrer banenavnet (skrivefeil rettes rett der) og «🗑» sletter banen – også testbaner ryddes unna uten å først måtte velge banen i Oppsett"
+  ]},
   { v:"v3.43", date:"03.01.2027", items:[
     "Banens sporantall styrer nå appen: når en bane velges eller sporantallet endres i Baner-kortet, tilpasses antall spor automatisk – sporkort, soner, «steng spor»-knappene i Oppsett og Sporvalg-kortet i Løp-fanen viser bare de sporene banen faktisk har. En bane med 2 spor viser bare spor 1–2, og endres antallet til 4, kommer spor 3–4 tilbake. Endrer du «Antall spor» i Løp-fanen mens en bane er valgt, lagres det på banen også. Appen tar tider på maks 4 spor"
   ]},
@@ -3189,26 +3194,30 @@ function baneRekordStreng(t){
     " · " + (r.spor!=null ? "Spor " + (r.spor+1) : "spor ukjent") +
     " · " + (r.forer || "-") + (r.dato ? " · " + new Date(r.dato).toLocaleDateString("nb-NO") : "");
 }
-// tabell over alle baner med tilhørende data (v3.11)
+// tabell over alle baner med tilhørende data (v3.11 · v3.44: egen boks med sideveis sveiping, ✎/🗑 per rad)
 function baneTabellHTML(){
   const baner = loadBaner();
-  const rader = baner.map(t=>{
+  const TH = 'style="text-align:left; padding:8px 10px; color:#7d8fae; font-weight:600; border-bottom:2px solid #2b3b57; white-space:nowrap;"';
+  const TD = 'style="padding:8px 10px; border-bottom:1px solid rgba(120,145,180,.25); white-space:nowrap;"';
+  const rader = baner.map((t,i)=>{
     const r = baneRekordInfo(t);
     const fart = r ? baneFartKmt(t.lengdeM, r.ms) : null;
     return `<tr>
-      <td>${t.foto ? `<img src="${t.foto}" alt="Banelayout" style="max-width:120px; border-radius:8px; display:block;" />` : "-"}</td>
-      <td><b>${esc(t.navn)}</b></td>
-      <td>${t.spor || "-"}</td>
-      <td>${t.lengdeM ? String(t.lengdeM).replace(".", ",") + " m" : "-"}</td>
-      <td>${r ? esc(fmtLap(r.ms)) + (fart ? ` (${fart} km/t)` : "") : "ingen ennå"}</td>
-      <td>${r && r.spor!=null ? "Spor " + (r.spor+1) : "-"}</td>
-      <td>${r ? esc(r.forer || "-") : "-"}</td>
-      <td>${r && r.dato ? new Date(r.dato).toLocaleDateString("nb-NO") : "-"}</td>
+      <td ${TD}>${t.foto ? `<img src="${t.foto}" alt="Banelayout" style="max-width:64px; max-height:44px; border-radius:8px; display:block; object-fit:cover;" />` : "–"}</td>
+      <td ${TD}><b>${esc(t.navn)}</b></td>
+      <td ${TD}>${t.spor || "–"}</td>
+      <td ${TD}>${t.lengdeM ? String(t.lengdeM).replace(".", ",") + " m" : "–"}</td>
+      <td ${TD}>${r ? esc(fmtLap(r.ms)) + (fart ? ` (${fart} km/t)` : "") : "ingen ennå"}</td>
+      <td ${TD}>${r && r.spor!=null ? "Spor " + (r.spor+1) : "–"}</td>
+      <td ${TD}>${r ? esc(r.forer || "–") : "–"}</td>
+      <td ${TD}>${r && r.dato ? new Date(r.dato).toLocaleDateString("nb-NO") : "–"}</td>
+      <td ${TD}><button onclick="endreBaneFraTabell(${i})" title="Endre navnet på banen">✎</button> <button class="danger" onclick="slettBaneFraTabell(${i})" title="Slette banen">🗑</button></td>
     </tr>`;
   }).join("");
-  return `<table style="width:100%; border-collapse:collapse; font-size:.9rem;">
-    <tr style="text-align:left;"><th>Foto</th><th>Bane</th><th>Spor</th><th>Lengde</th><th>Banerekord</th><th>Kjørt på spor</th><th>Fører</th><th>Dato</th></tr>
-    ${rader}</table>`;
+  return `<div style="border:1px solid #2b3b57; border-radius:12px; overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:10px;">
+    <table style="border-collapse:collapse; font-size:.9rem; min-width:640px;">
+      <thead><tr><th ${TH}>Foto</th><th ${TH}>Bane</th><th ${TH}>Spor</th><th ${TH}>Lengde</th><th ${TH}>Banerekord</th><th ${TH}>Kjørt på spor</th><th ${TH}>Fører</th><th ${TH}>Dato</th><th ${TH}></th></tr></thead>
+      <tbody>${rader}</tbody></table></div>`;
 }
 function visBaneTabell(){
   if(!loadBaner().length){ msg("Ingen baner er lagret ennå.", "err"); return; }
@@ -3216,6 +3225,35 @@ function visBaneTabell(){
   document.getElementById("baneTabellView").style.display = "block";
 }
 function closeBaneTabell(){ document.getElementById("baneTabellView").style.display = "none"; }
+// v3.44: endre navn og slette baner rett fra tabellen – uten å først måtte velge banen i Oppsett
+function oppdaterBaneTabell(){
+  const inn = document.getElementById("baneTabellInnhold");
+  if(!inn) return;
+  if(!loadBaner().length){ closeBaneTabell(); return; } // siste bane slettet – lukk visningen
+  inn.innerHTML = baneTabellHTML();
+}
+function endreBaneFraTabell(i){
+  const t = loadBaner()[i];
+  if(!t) return;
+  const inp = document.getElementById("baneName");
+  const forrige = inp ? inp.value : "";
+  if(inp) inp.value = t.navn;
+  endreBaneNavn();
+  // avbrutt uten nytt navn, og en annen bane var valgt fra før: behold det gamle valget
+  if(forrige && forrige.trim() !== t.navn && inp && inp.value.trim() === t.navn){ inp.value = forrige; renderBaneUI(); }
+  oppdaterBaneTabell();
+}
+function slettBaneFraTabell(i){
+  const t = loadBaner()[i];
+  if(!t) return;
+  const inp = document.getElementById("baneName");
+  const forrige = inp ? inp.value : "";
+  if(inp) inp.value = t.navn;
+  slettBane();
+  // en annen bane var valgt fra før: behold den, i stedet for at banevalget tømmes
+  if(forrige && forrige.trim() !== t.navn && inp && !inp.value.trim()){ inp.value = forrige; renderBaneUI(); }
+  oppdaterBaneTabell();
+}
 function printBaneTabell(){
   document.getElementById("printSheet").innerHTML =
     '<div style="font-family:system-ui, sans-serif; color:#111;">' +
