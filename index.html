@@ -116,7 +116,7 @@
   <div class="card">
     <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h2 style="margin:0;">🏁 Baner</h2>
-      <div class="row" style="margin:0;">
+      <div class="row" style="margin:0; margin-left:auto; justify-content:flex-end;">
         <span id="statusBaner" class="pill"></span>
         <button id="btnKortBaner" onclick="toggleKort('Baner')">▼ Åpne</button>
       </div>
@@ -156,7 +156,7 @@
         <button id="btnBaneEndre" onclick="endreBaneNavn()" style="display:none;">✎ Endre navn</button>
         <img id="baneFotoPrev" alt="Banelayout" title="Trykk for å se banefotoet" onclick="visBanefoto()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
       </div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('Baner')">▲ Lukk kortet</button>
       </div>
     </div>
@@ -165,7 +165,7 @@
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h2 style="margin:0;">🎪 Klubb og arrangør</h2>
-      <div class="row" style="margin:0;">
+      <div class="row" style="margin:0; margin-left:auto; justify-content:flex-end;">
         <span id="statusKlubb" class="pill"></span>
         <button id="btnKortKlubb" onclick="toggleKort('Klubb')">▼ Åpne</button>
       </div>
@@ -184,7 +184,7 @@
           <img id="klubbLogoPrev" alt="Klubblogo" style="display:none; height:36px; vertical-align:middle; margin-left:8px; border-radius:6px;" />
         </div>
       </div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('Klubb')">▲ Lukk kortet</button>
       </div>
     </div>
@@ -193,7 +193,7 @@
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h2 style="margin:0;">👥 Førere, lag og biler</h2>
-      <div class="row" style="margin:0;">
+      <div class="row" style="margin:0; margin-left:auto; justify-content:flex-end;">
         <span id="statusForere" class="pill"></span>
         <button id="btnKortForere" onclick="toggleKort('Forere')">▼ Åpne</button>
       </div>
@@ -219,7 +219,7 @@
         <button class="primary" onclick="leggTilBil()">Legg til bilmerke</button>
       </div>
       <div class="info" id="bibListe" style="margin-top:10px;"></div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('Forere')">▲ Lukk kortet</button>
       </div>
     </div>
@@ -228,7 +228,7 @@
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h2 style="margin:0;">📷 Kamera og soner</h2>
-      <div class="row" style="margin:0;">
+      <div class="row" style="margin:0; margin-left:auto; justify-content:flex-end;">
         <span id="statusKamera" class="pill"></span>
         <button id="btnKortKamera" onclick="toggleKort('Kamera')">▼ Åpne</button>
       </div>
@@ -281,7 +281,7 @@
         <div class="info" id="soneLagretInfo" style="margin-top:6px;"></div>
         <img id="soneLagretImg" alt="Soneoppsett" title="Trykk for å se bildet stort" onclick="visSoneBilde()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
       </div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('Kamera')">▲ Lukk kortet</button>
       </div>
     </div>
@@ -290,7 +290,7 @@
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h2 style="margin:0;">📡 Deling</h2>
-      <div class="row" style="margin:0;">
+      <div class="row" style="margin:0; margin-left:auto; justify-content:flex-end;">
         <span id="statusDeling" class="pill">Deling av</span>
         <button id="btnKortDeling" onclick="toggleKort('Deling')">▼ Åpne</button>
       </div>
@@ -309,7 +309,7 @@
           <span id="shareStatus" class="pill">Deling av</span>
         </div>
       </div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('Deling')">▲ Lukk kortet</button>
       </div>
     </div>
@@ -318,7 +318,7 @@
   <div class="card" style="margin-top:12px;">
     <div class="row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h2 style="margin:0;">💾 Sikkerhetskopi</h2>
-      <div class="row" style="margin:0;">
+      <div class="row" style="margin:0; margin-left:auto; justify-content:flex-end;">
         <span id="statusBackup" class="pill"></span>
         <button id="btnKortSikkerhetskopi" onclick="toggleKort('Sikkerhetskopi')">▼ Åpne</button>
       </div>
@@ -330,12 +330,12 @@
         <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       </div>
       <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen. På iPhone/iPad åpnes delingsarket – velg «Lagre til Fil(er)».</p>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('Sikkerhetskopi')">▲ Lukk kortet</button>
       </div>
     </div>
   </div>
-  <div style="margin-bottom:20px;">
+  <div style="margin-bottom:20px; display:flex; justify-content:flex-end;">
     <button class="primary" onclick="gotoRace()">Til løp →</button>
   </div>
 </div>
@@ -386,7 +386,7 @@
         <label>Banens spor: velg fører og bil for hvert spor</label>
         <div id="carNames"></div>
       </div>
-      <div class="row" style="margin-top:12px;">
+      <div class="row" style="margin-top:12px; justify-content:flex-end;">
         <button onclick="toggleKort('LopOppsett')">▲ Lukk kortet</button>
       </div>
     </div>
@@ -1390,6 +1390,12 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.41", date:"03.01.2027", items:[
+    "Sporvalg-kortet i Løp-fanen er ryddet opp: knappen «⚠️ Spor N har feil» heter nå «Steng spor N», og et stengt spor får knappen «Åpne spor N» – kortere og tydeligere tekst på alle knapper"
+  ]},
+  { v:"v3.40", date:"03.01.2027", items:[
+    "Ryddigere Oppsett-fane: «Åpne»-knappene ligger nå alltid helt til høyre på kortene, «Lukk kortet»-knappen ligger til høyre inne i de åpne kortene, og «Til løp»-knappen ligger nederst til høyre – uansett hvor lange statustekstene er"
+  ]},
   { v:"v3.39", date:"02.01.2027", items:[
     "Nytt: knappen «🏁 Lag» på hver fører i biblioteket – endre laget til en fører direkte, eller ta det vekk med et tomt svar. Føreren beholder navn, statistikk og historikk"
   ]},
@@ -1886,7 +1892,7 @@ const HELP_HTML = `
 </ol>
 <p>Per bil vises: spornummer («Spor 2»-merke i sporfargen), runder, totaltid, siste rundetid, beste rundetid (⭐ eget, 🏆 best av alle) og rundeliste. Knapper: <b>Start</b>, <b>Mål nå</b> (avslutter umiddelbart), <b>Treningsmodus</b>, <b>Avbryt</b> (uten lagring) og <b>⇅ Leder øverst</b> (ledende bil øverst i listen, valget lagres).</p>
 <p><b>🔀 Sporvalg for neste løp (v2.26):</b> kortet under løpsknappene viser hvem som kjører i hvert spor. Velg «Bytt med spor» for en fører, så bytter den plass med føreren i det valgte sporet – fører, lag og bil følger med. Byttet lagres i oppsettet og gjelder fra neste løp. Kortet finnes også på kontrollenheten; byttet der sendes til tidtakeren, som bekrefter og synkroniserer oppsettet tilbake.</p>
-<p><b>⚠️ Spor med feil / ute av drift (nytt i 3.29):</b> har et spor feil (ødelagt bro, manglende bil eller lignende), kan sporet merkes som ute av drift – både i Baner-kortet i Oppsett («Sporstatus – markér spor med feil») og i Sporvalg-kortet i Løp-fanen («⚠️ Spor N har feil»). Sporet deaktiveres da i alle moduser: vanlige løp, treningsmodus og turnering. Det trigges ikke, trenger ingen sone, kan ikke være byttemål i sporvalget og kommer ikke i resultater. Minst 2 spor må fortsatt være i drift og befolket for å starte et vanlig løp. Statusen lagres på banen, vises ved Start-knappen («Ute av drift: spor 3»), og følger med i sikkerhetskopien. I turneringsoppsettet er spor som er ute av drift, avhuket fra start – du kan fortsatt endre dem der.</p>
+<p><b>⚠️ Spor med feil / ute av drift (nytt i 3.29):</b> har et spor feil (ødelagt bro, manglende bil eller lignende), kan sporet merkes som ute av drift – både i Baner-kortet i Oppsett («Sporstatus – markér spor med feil») og i Sporvalg-kortet i Løp-fanen («Steng spor N»). Sporet deaktiveres da i alle moduser: vanlige løp, treningsmodus og turnering. Det trigges ikke, trenger ingen sone, kan ikke være byttemål i sporvalget og kommer ikke i resultater. Minst 2 spor må fortsatt være i drift og befolket for å starte et vanlig løp. Statusen lagres på banen, vises ved Start-knappen («Ute av drift: spor 3»), og følger med i sikkerhetskopien. I turneringsoppsettet er spor som er ute av drift, avhuket fra start – du kan fortsatt endre dem der.</p>
 
 <h3>6. Treningsmodus</h3>
 <p>«🏋 Treningsmodus» i Løp-fanen gir fri kjøring uten løp: rundetelling, lyder og beste tid per bil virker som vanlig, men ingenting lagres i historikk eller rekorder. Følsomheten og sonene kan justeres i Oppsett mens treningen står på. Fra v3.21 følger treningen samme spor-regler som vanlige løp: bare befolkede spor trenger sone, og tomme spor deaktiveres og vises ikke. Minst ett spor må være befolket for å starte treningen.</p>
@@ -3633,9 +3639,9 @@ function renderSporValg(){
       '<label style="margin:0;"><span style="color:' + LANE_COLORS[i] + ';">●</span> Spor ' + (i+1) + ': <b>' + esc(navn) + '</b>' + (erUte ? ' <span class="pill" style="background:#991b1b; color:#fff; font-weight:700;">UTE AV DRIFT</span>' : '') + '</label>' +
       '<select style="min-width:120px;"' + (erUte ? ' disabled' : '') + ' onchange="if(this.value!==\'\'){ byttSpor(' + i + ', +this.value); this.value=\'\'; }">' +
       '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select>' +
-      '<button' + (erUte ? ' class="danger"' : '') + ' onclick="toggleSporUte(' + i + ')">' + (erUte ? '🔧 Sett spor ' + (i+1) + ' i drift' : '⚠️ Spor ' + (i+1) + ' har feil') + '</button></div>';
+      '<button' + (erUte ? ' class="danger"' : '') + ' onclick="toggleSporUte(' + i + ')">' + (erUte ? '🔧 Åpne spor ' + (i+1) : '🚧 Steng spor ' + (i+1)) + '</button></div>';
   }
-  el.innerHTML = html + '<div class="info" style="margin-top:6px;">Velg «Bytt med spor» for å flytte føreren til et annet spor – den som står der bytter til dette. Endringen gjelder fra neste løp. Har et spor feil (bro eller bil ute av drift), trykk «⚠️ Spor N har feil»: sporet deaktiveres i alle moduser til det settes i drift igjen, og statusen lagres på banen.</div>';
+  el.innerHTML = html + '<div class="info" style="margin-top:6px;">Velg «Bytt med spor» for å flytte føreren til et annet spor – den som står der bytter til dette. Endringen gjelder fra neste løp. Skal et spor stenges (bro eller bil ute av drift), trykk «Steng spor N»: sporet deaktiveres i alle moduser til det åpnes igjen, og statusen lagres på banen.</div>';
 }
 // bytt innholdet i to spor: fører, bil og visningsnavn bytter plass (v2.26)
 function byttSpor(a, b){
