@@ -146,6 +146,7 @@
         <input type="number" id="baneLengde" min="0" step="0.01" style="width:90px;" onchange="lagreBaneData()" disabled />
         <button onclick="visBaneTabell()">📋 Baner-tabell</button>
       </div>
+      <div id="baneSporUte"></div>
       <div class="info" id="baneRekordInfo" style="margin-top:6px;"></div>
       <div style="margin-top:6px;">
         <input type="file" id="baneFoto" accept="image/*" style="display:none;" onchange="baneFotoValgt(this)" />
@@ -404,6 +405,11 @@
       </div>
       <div id="startModusTxt" style="color:#9fb3d1; font-size:.8rem; margin-top:6px; text-align:center;"></div>
       <div id="simBar" style="display:none;"></div>
+      <div class="row" id="hareRow" style="flex-wrap:wrap; margin-top:6px; align-items:center;">
+        <label style="margin:0;"><input type="checkbox" id="harePaa" style="margin-right:6px;" />🐇 <b>Hare</b> i treningsmodus</label>
+        <span style="display:flex; align-items:center; gap:6px;"><input type="number" id="hareTid" min="1" max="120" step="0.1" value="5" style="width:75px;" /> sek/runde</span>
+        <button id="btnHareStopp" onclick="stoppHare()" style="display:none;">⏹ Stopp haren</button>
+      </div>
     </div>
   </div>
   <div class="card" style="margin-top:12px;">
@@ -1253,12 +1259,15 @@ function oppdaterStartModusTxt(){
   const bane = (document.getElementById("baneName").value || "").trim();
   const spor = [];
   for(let i=0;i<state.laneCount;i++){
+    if(erSporUte(i)) continue; // v3.29: spor som er ute av drift, telles ikke
     const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
     if(dl.forer && dl.bil) spor.push(i+1);
   }
+  const uteListe = bane ? baneSporUte(bane).filter(i=>i<state.laneCount) : []; // v3.29
   el.textContent = (m==="time" ? "Valgt løp: Tidsbasert · " + a + " min" : "Valgt løp: Rundebasert · " + a + " runder")
     + (bane ? " · Bane: " + bane : "")
-    + (spor.length ? " · Spor i bruk: " + spor.join(", ") : " · Ingen spor befolket");
+    + (spor.length ? " · Spor i bruk: " + spor.join(", ") : " · Ingen spor befolket")
+    + (uteListe.length ? " · Ute av drift: spor " + uteListe.map(i=>i+1).join(", ") : "");
 }
 function renderLanePick(){
   const el = document.getElementById("lanePick");
@@ -1289,7 +1298,7 @@ function renderCarNames(){
     const wrap = document.createElement("div");
     wrap.className = "card";
     wrap.style.margin = "8px 0; background:#0d1524; border-left:4px solid " + LANE_COLORS[i] + ";";
-    wrap.innerHTML = `<div style="margin-bottom:6px;"><b><span style="color:${LANE_COLORS[i]};">●</span> ${esc(tittel)}</b></div>
+    wrap.innerHTML = `<div style="margin-bottom:6px;"><b><span style="color:${LANE_COLORS[i]};">●</span> ${esc(tittel)}</b>${erSporUte(i) ? ' <span class="pill" style="background:#991b1b; color:#fff; font-weight:700;">UTE AV DRIFT</span>' : ""}</div>
       <div class="row" style="flex-wrap:wrap;">
         <select id="laneForer${i}" style="min-width:110px;" onchange="laneVelg(${i})">${fOpts}</select>
         <select id="laneBil${i}" style="min-width:110px;" onchange="laneVelg(${i})">${bOpts}</select>
@@ -1378,6 +1387,23 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.30", date:"01.01.2027", items:[
+    "Nytt: 🐇 Hare (pace car) i treningsmodus – huk av «Hare i treningsmodus» ved Start-knappen og oppgi rundetiden i sekunder, så passerer en virtuell bil mållinjen med jevne mellomrom til den stoppes",
+    "Haren vises som et lilla kort med rundetelling og pace-tid hos sjefen, på assistenten og på LIVE-skjermen, og stoppes når som helst med «⏹ Stopp haren»; den nullstilles sammen med resten av treningen og tas med i oppsummeringen når treningen avsluttes",
+    "Haren er virtuell: den bruker ikke fysisk spor, trenger ingen sone, påvirker ikke vanlige løp eller turneringer, og gir ingen rekorder"
+  ]},
+  { v:"v3.29", date:"01.01.2027", items:[
+    "Nytt: spor kan merkes «ute av drift» (spor med feil) – i Baner-kortet i Oppsett og i Sporvalg-kortet i Løp-fanen. Sporet deaktiveres i alle moduser (vanlige løp, trening og turnering): det trigges ikke, trenger ingen sone, er ikke byttemål i sporvalget og kommer ikke i resultater. Statusen lagres på banen og følger med i sikkerhetskopien",
+    "Spor som er ute av drift, vises med rødt «UTE AV DRIFT»-merke i sporkortene og i sporvalget, og står ved Start-knappen («Ute av drift: spor 3»); i turneringsoppsettet er de avhuket fra start",
+    "Turneringer og løp er gjennomgått for baner med 2 spor: rotasjon, finaler og plasseringer er uendret – finalene fylles med så mange fører som det er spor i drift, så 2 spor gir finaler à la 2"
+  ]},
+  { v:"v3.28", date:"01.01.2027", items:[
+    "Rundebaserte løp fortsetter nå til alle bilene har fullført oppsatt antall runder – ikke til den første bilen er i mål – slik at alle får en registrert tid på samme antall runder; biler som er i mål, viser «MÅL» og teller ikke flere passeringer",
+    "«Mål nå» avslutter rundebaserte løp for de bilene som fortsatt kjører: de som ikke fullførte, rangeres etter antall fullførte runder, og ved likt rundetall etter tiden på disse rundene; turneringer og kvalifiseringer bruker uendret rangering, så poeng og plasseringer følger automatisk den nye målgangen"
+  ]},
+  { v:"v3.27", date:"01.01.2027", items:[
+    "Bruksanvisningen er tydeligere på hjemskjerm-ikonet og kameraet: på iPhone/iPad blokkerer Apple kameraet i apper som startes fra hjemskjermen, og siden kameraet er selve tidtakeren, må sjefen alltid startes i Safari via adressen – hjemskjerm-ikonet passer til assistenten og LIVE-skjermen (på Android virker kameraet også fra hjemskjermen)"
+  ]},
   { v:"v3.26", date:"30.12.2026", items:[
     "Start-kortet på assistenten følger nå samme mobiloppsett som hos sjefen: Start i full bredde, «Mål nå» og «Avbryt» side om side, «Treningsmodus» og «⇅ Leder øverst» side om side, og «Nullstill» nederst i full bredde (tidligere lå alle knappene i full bredde hver)",
     "På assistenten er «🔄 Koble til på nytt» og «🔄 Bytt rolle» flyttet fra start-kortet til rett under «💾 Send oppsett til sjefen», og knappen heter nå «Send oppsett til sjefen» i stedet for «Send oppsett til tidtakeren»"
@@ -1780,10 +1806,10 @@ const HELP_HTML = `
 <h3>1. Kom i gang på mobilen</h3>
 <ol>
   <li>Åpne appens adresse i Safari (f.eks. finnk27.github.io/Bilbane-timer-pro/) og gi kameratillatelse.</li>
-  <li>Trykk Del → «Legg til på hjem-skjermen» for fullskjerm-app med eget ikon.</li>
+  <li>På iPhone må Tidtakerenheten / «Sjefen» startes som en vanlig nettside i nettleseren for at kameraet og tidtaking skal virke. (Lag gjerne et bokmerke for senere bruk.) For Kontrollenheten / «Assistenten» og LIVE-skjermen kan det være praktisk å lage et eget ikon på hjem-skjermen til mobilen eller nettbrettet og starte appen i fullskjermsmodus derfra. Når appen åpnes i Safari kan ikonet lages med «Del» og valget «Legg til på hjem-skjermen» på iPhone/iPad.</li>
   <li>Ved oppstart: trykk «Start appen» på åpningsskjermen. Første berøring aktiverer lyden. Sjekk at versjonstallet er nyeste.</li>
 </ol>
-<p><b>Viktig:</b> appen må åpnes via en adresse for at kamera og permanent lagring skal virke. Andre nettlesere på iPhone virker også, men Safari er mest robust. Android: virker like godt i Chrome.</p>
+<p><b>Viktig:</b> appen må åpnes via en adresse for at kamera og permanent lagring skal virke. Lagringen virker også fra hjem-skjerm-ikonet (det peker på adressen), men på iPhone/iPad blokkeres kameraet der – tidtakeren må altså startes i Safari via adressen. Andre nettlesere på iPhone virker også, men Safari er mest robust. Android: virker like godt i Chrome, også fra hjem-skjermen.</p>
 
 <h3>2. Første gangs oppsett: kamera og soner</h3>
 <ol>
@@ -1806,7 +1832,7 @@ const HELP_HTML = `
 <p>Øktens valg – antall spor, løpsmodus, lengde, nedtelling, minste rundetid og fører og bil per spor – ligger øverst i <b>Løp</b>-fanen («🏁 Løpsoppsett»), som også viser hvilken bane som er valgt for løpet (fra v3.19 velges banen i kortet «🏁 Baner» i <b>Oppsett</b>-fanen). Varige ting ligger i kort i <b>Oppsett</b>-fanen: baner, klubb og arrangør, fører- og bilbibliotek, kamera og soner, deling og sikkerhetskopi. Kortene starter lukket og viser statusen sin i overskriften; trykk «▼ Åpne».</p>
 <ul>
   <li><b>Antall spor:</b> 1–4. Fører og bil velges fra listene på hvert sporkort; navnet settes automatisk (f.eks. «Frode (Mustang)»). Samme fører eller samme bil kan ikke stå i flere spor (v2.28) – valget avvises med en melding, oppsett med duplikater avvises fra kontrollenheten, og løpet starter ikke før det er rettet. Fra v2.30 måtte alle spor ha både fører og bil; fra v3.7 deaktiveres tomme spor i stedet – minst 2 spor må være besatt, og de øvrige kjøres ikke, trenger ingen sone og vises ikke under løpet (fra v3.21). Statuslinjen ved Start-knappen viser hvilken bane som er valgt og hvilke spor som er i bruk.</li>
-  <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp avsluttes når første bil fullfører alle rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
+  <li><b>Løpsmodus:</b> tidsbasert (standard 3 min) eller rundebasert (standard 10 runder). Rundebasert løp fortsetter til alle bilene har fullført oppsatt antall runder, slik at alle får registrert en tid på samme rundetall; bilene som er i mål, viser «MÅL» mens de andre kjører ferdig. Kommer ikke alle i mål, trykkes «Mål nå» – de som ikke fullførte, rangeres etter antall fullførte runder, og ved likt rundetall etter tiden på disse rundene. Tidsbasert løp avsluttes umiddelbart når tiden renner ut, og da vinner bilen med flest fullførte runder; ved likt rundetall vinner den som brukte kortest tid på å fullføre siste runde (altså tidligst passerte mållinjen på den runden), og de øvrige i samme rundetall viser tidsdifferanse mot den beste (f.eks. «+3,4 s»). «Mål nå» avslutter umiddelbart, med samme rangering.</li>
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> banen for det kommende løpet velges i kortet «🏁 Baner» i Oppsett-fanen (fra v3.19), og Løp-fanen viser bare hvilken bane som er valgt, med en «Endre i Oppsett»-knapp. Velges en lagret bane, vises en hake «✓ navn» i banekortet som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i samme kort (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
   <li><b>Klubb/arrangør:</b> valgfritt navn (og klubblogo) som legges inn i kortet «🎪 Klubb og arrangør» i Oppsett-fanen; vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
@@ -1823,13 +1849,15 @@ const HELP_HTML = `
 </ol>
 <p>Per bil vises: spornummer («Spor 2»-merke i sporfargen), runder, totaltid, siste rundetid, beste rundetid (⭐ eget, 🏆 best av alle) og rundeliste. Knapper: <b>Start</b>, <b>Mål nå</b> (avslutter umiddelbart), <b>Treningsmodus</b>, <b>Avbryt</b> (uten lagring) og <b>⇅ Leder øverst</b> (ledende bil øverst i listen, valget lagres).</p>
 <p><b>🔀 Sporvalg for neste løp (v2.26):</b> kortet under løpsknappene viser hvem som kjører i hvert spor. Velg «Bytt med spor» for en fører, så bytter den plass med føreren i det valgte sporet – fører, lag og bil følger med. Byttet lagres i oppsettet og gjelder fra neste løp. Kortet finnes også på kontrollenheten; byttet der sendes til tidtakeren, som bekrefter og synkroniserer oppsettet tilbake.</p>
+<p><b>⚠️ Spor med feil / ute av drift (nytt i 3.29):</b> har et spor feil (ødelagt bro, manglende bil eller lignende), kan sporet merkes som ute av drift – både i Baner-kortet i Oppsett («Sporstatus – markér spor med feil») og i Sporvalg-kortet i Løp-fanen («⚠️ Spor N har feil»). Sporet deaktiveres da i alle moduser: vanlige løp, treningsmodus og turnering. Det trigges ikke, trenger ingen sone, kan ikke være byttemål i sporvalget og kommer ikke i resultater. Minst 2 spor må fortsatt være i drift og befolket for å starte et vanlig løp. Statusen lagres på banen, vises ved Start-knappen («Ute av drift: spor 3»), og følger med i sikkerhetskopien. I turneringsoppsettet er spor som er ute av drift, avhuket fra start – du kan fortsatt endre dem der.</p>
 
 <h3>6. Treningsmodus</h3>
 <p>«🏋 Treningsmodus» i Løp-fanen gir fri kjøring uten løp: rundetelling, lyder og beste tid per bil virker som vanlig, men ingenting lagres i historikk eller rekorder. Følsomheten og sonene kan justeres i Oppsett mens treningen står på. Fra v3.21 følger treningen samme spor-regler som vanlige løp: bare befolkede spor trenger sone, og tomme spor deaktiveres og vises ikke. Minst ett spor må være befolket for å starte treningen.</p>
 <ul>
   <li><b>Beste rundetid</b> med fører, lag og bilmerke står øverst på skjermen og på live-skjermen, oppdatert løpende.</li>
   <li><b>Fininnstilling:</b> følsomheten og sonene kan justeres i Oppsett-fanen mens treningen pågår, og endringene virker umiddelbart for neste passering. Perfekt til å finne riktig følsomhet.</li>
-  <li><b>↺ Nullstill</b> tømmer rundelistene og beste tiden mens treningen fortsetter, f.eks. når en ny fører overtar.</li>
+  <li><b>↺ Nullstill</b> tømmer rundelistene og beste tiden mens treningen fortsetter, f.eks. når en ny fører overtar. Haren (se under) starter da også på nytt.</li>
+  <li><b>🐇 Hare (pace car):</b> huk av «🐇 Hare i treningsmodus» ved Start-knappen og oppgi rundetiden i sekunder. En virtuell bil «passerer» mållinjen med jevne mellomrom helt til du stopper den – nyttig som referansetid å jakte på. Haren vises som et lilla kort med rundetelling og pace-tid, både hos sjefen, på assistenten og på LIVE-skjermen, og stoppes med «⏹ Stopp haren». Den er ikke koblet til noe fysisk spor, trenger ingen sone og gir ingen rekorder.</li>
   <li>«⏹ Stopp treningsmodus» avslutter med en oppsummering (runder og beste tid per bil).</li>
 </ul>
 
@@ -1919,7 +1947,7 @@ const HELP_HTML = `
 
 <h3>14. Feilsøking</h3>
 <ul>
-  <li><b>Kamera starter ikke:</b> appen må åpnes fra adresse. På iPhone/iPad er kameraet blokkert hvis appen er startet fra hjemskjermen (appsymbolet) – åpne appen i Safari via adressen i stedet; sjekk Innstillinger → Safari → Kamera.</li>
+  <li><b>Kamera starter ikke:</b> appen må åpnes fra adresse. På iPhone/iPad er kameraet blokkert hvis appen er startet fra hjemskjermen (appsymbolet) – og kameraet er selve tidtakeren, så enheten som skal ta tiden (sjefen) må alltid åpnes i Safari via adressen. Hjemskjerm-ikonet passer fint til assistenten og LIVE-skjermen, som ikke bruker kamera. Sjekk også Innstillinger → Safari → Kamera.</li>
   <li><b>Resultater/oppsatt forsvant:</b> fra adresse lagres alt permanent på telefonen; i forhåndsvisning lagres ingenting.</li>
   <li><b>Gammel versjon etter oppdatering:</b> åpne adressen med ?v=N (nytt tall) og oppdater, eller legg ikonet til på nytt.</li>
   <li><b>Ingen lyd:</b> lyden aktiveres ved «Start appen»; sjekk at stillemodus er av. Startes appen fra hjemskjermen på iPhone/iPad, kan lyden være låst helt til telefonen har spilt lyd (f.eks. en kort video) eller appen åpnes i Safari – trykk «Test lyd» på nytt etterpå.</li>
@@ -2063,7 +2091,8 @@ function newRace(){
     startAt: 0, countdownEnd: 0, endAt: 0,
     falseStarts: [],
     // v3.7: spor uten fører og bil deaktiveres – det telles ikke runder der
-    cars: Array.from({length:n},(_,i)=>{ const dl = navnDeler((document.getElementById("carName"+i).value)||""); return { aktiv: !!(dl.forer && dl.bil), laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 }; }),
+    // v3.29: spor som er «ute av drift» på banen, deaktiveres på samme måte
+    cars: Array.from({length:n},(_,i)=>{ const dl = navnDeler((document.getElementById("carName"+i).value)||""); return { aktiv: !!(dl.forer && dl.bil) && !erSporUte(i), laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 }; }),
   };
 }
 
@@ -2093,6 +2122,7 @@ function finnDuplikater(){
 function startRace(remote){
   if(!state.camRunning && !state.sim){ msg("Slå på kamera eller aktiver simulator først (fanen Oppsett).", "err"); showTab("setup"); return false; }
   const zonesOk = state.sim || state.zones.every((z,i)=>{
+    if(erSporUte(i)) return true; // v3.29: spor som er ute av drift, trenger ingen sone
     const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
     if(!(dl.forer && dl.bil)) return true; // v3.7: deaktiverte spor trenger ingen sone
     return z && z.w>0.01 && z.h>0.01;
@@ -2104,6 +2134,7 @@ function startRace(remote){
   // v3.7: tomme spor deaktiveres i stedet for å blokkere start – minst 2 spor må være besatt
   let besatt = 0;
   for(let i=0;i<state.laneCount;i++){
+    if(erSporUte(i)) continue; // v3.29: spor som er ute av drift, deaktiveres uansett
     const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
     if(dl.forer && dl.bil) besatt++;
     else if(dl.forer || dl.bil){ msg("Spor "+(i+1)+" mangler "+(dl.forer?"bil":"fører")+" – fyll ut eller tøm sporet (tomme spor deaktiveres).", "err"); showTab("setup"); return false; }
@@ -2246,6 +2277,10 @@ function tickLoop(){  const r = state.race;
       ? `<span style="color:${LANE_COLORS[bi]};font-weight:700;">● ${r.names[bi]}</span> 🏆 beste: <b>${fmtLap(bv)}</b> · ${r.cars[bi].laps.length} runder`
       : raceInfoText();
   }
+  // v3.30: haren (pace car) i treningsmodus passerer mål med fast intervall
+  if(r.mode==="train" && r.hare && !r.hare.stoppet){
+    while(now() >= r.hare.nextAt){ r.hare.laps.push(r.hare.paceMs); r.hare.nextAt += r.hare.paceMs; r.hare.lastFlash = now(); }
+  }
   if(r.mode==="time" && elapsed >= r.durationMs){
     // tiden er ute: løpet avsluttes umiddelbart og rangeres etter nye regler (v2.24)
     r.timeUp = true;
@@ -2288,6 +2323,7 @@ function registerLap(laneIdx){
   const t = now();
   const car = r.cars[laneIdx];
   if(car.aktiv === false) return; // v3.7: deaktiverte spor teller ikke runder
+  if(car.finished) return; // v3.28: biler som er i mål teller ikke flere runder
   if(t - car.lastTrig < r.minLap) return;
   car.lastTrig = t;
   const elapsed = t - r.startAt;
@@ -2298,8 +2334,13 @@ function registerLap(laneIdx){
   if(r.mode==="laps" && car.laps.length >= r.lapsTarget){
     car.finished = true; car.finishTime = elapsed;
     beep(1500,0.2,0.4);
-    // første bil i mål avslutter hele løpet
-    finishRace();
+    // v3.28: løpet fortsetter til alle aktive biler er i mål – de som ikke fullfører, rangeres etter fullførte runder
+    const gjenstaar = r.cars.filter(c=>c.aktiv!==false && !c.finished).length;
+    if(gjenstaar === 0){
+      finishRace();
+    } else {
+      msg("🏁 " + r.names[laneIdx] + " er i mål! Venter på " + gjenstaar + (gjenstaar===1 ? " bil" : " biler") + " til – eller trykk «Mål nå».", "ok");
+    }
   }
 }
 
@@ -2319,7 +2360,8 @@ function finishRace(){  const r = state.race;
     // tiebreak ved likt rundetall; spor uten runder sløyfes fra resultatet
     r.cars.forEach(c=>{ if(c.laps.length) c.finishTime = c.laps[c.laps.length-1]; });
   }else{
-    r.cars.forEach(c=>{ if(!c.finished){ c.finished = true; c.finishTime = total; } });
+    // v3.28: rundebasert – biler som ikke fullfører, får tiden på sine fullførte runder som løpstid
+    r.cars.forEach(c=>{ if(!c.finished){ c.finished = true; c.finishTime = c.laps.length ? lapSumMs(c) : null; } });
   }
   const sc = document.getElementById("simClock");
   if(sc && state.sim){ sc.textContent = fmtTime(total) + " 🏁"; }
@@ -2357,6 +2399,8 @@ function abortRace(){
   if(bt) bt.textContent = "🏋 Treningsmodus";
   const br = document.getElementById("btnTrainReset");
   if(br) br.style.display = "none";
+  const hb = document.getElementById("btnHareStopp"); // v3.30: hare-knappen vekk også ved avbrudd
+  if(hb) hb.style.display = "none";
 }
 
 // ---------- Treningsmodus: fri kjøring uten løp, for å justere soner og følsomhet ----------
@@ -2372,6 +2416,7 @@ function startTraining(){
   // v3.21: bare befolkede spor trenger sone (som i vanlige løp), og tomme spor deaktiveres også i trening
   const besatt = [];
   for(let i=0;i<state.laneCount;i++){
+    if(erSporUte(i)) continue; // v3.29: spor som er ute av drift, deaktiveres også i trening
     const dl = navnDeler(((document.getElementById("carName"+i)||{}).value)||"");
     if(dl.forer && dl.bil) besatt.push(i);
   }
@@ -2396,6 +2441,13 @@ function startTraining(){
     startAt:now(), countdownEnd:0, endAt:0, falseStarts:[],
     cars: Array.from({length:n},(_,i)=>({ aktiv: besatt.indexOf(i) !== -1, laps:[], lastTrig:-1e9, finished:false, finishTime:null, lastFlash:-1e9 })),
   };
+  // v3.30: hare (pace car) – virtuell bil som passerer mål med fast rundetid, til den stoppes
+  const harePaaEl = document.getElementById("harePaa");
+  const hareSek = parseFloat(((document.getElementById("hareTid")||{}).value)||"");
+  if(harePaaEl && harePaaEl.checked && isFinite(hareSek) && hareSek >= 1){
+    state.race.hare = { paceMs: Math.round(hareSek*1000), nextAt: state.race.startAt + Math.round(hareSek*1000), laps: [], stoppet: false, lastFlash: -1e9 };
+    const hb = document.getElementById("btnHareStopp"); if(hb) hb.style.display = "";
+  }
   document.getElementById("btnTrain").textContent = "⏹ Stopp treningsmodus";
   document.getElementById("btnTrainReset").style.display = "";
   document.getElementById("btnStart").disabled = true;
@@ -2404,17 +2456,19 @@ function startTraining(){
   prevFrame = null;
   tickLoop();
   broadcastState(true);
-  msg("Treningsmodus på: kjør bilene og juster følsomheten og sonene i Oppsett-fanen mens de passerer.", "ok");
+  msg("Treningsmodus på: kjør bilene og juster følsomheten og sonene i Oppsett-fanen mens de passerer." + (state.race.hare ? " Haren er med og passerer mål hvert " + fmtLap(state.race.hare.paceMs) + "." : ""), "ok");
 }
 function endTraining(){
   const r = state.race;
   if(!r || r.mode!=="train") return;
   r.phase = "finished"; r.endAt = now();
   const deler = r.cars.map((c,i)=>({ navn:r.names[i], best:bestLapOf(c.laps), count:c.laps.length }));
+  const hare = r.hare || null; // v3.30: haren tas med i oppsummeringen
   state.race = null;
   rtbVis(false); // v3.20: toppstripen bort når treningen avsluttes
   document.getElementById("btnTrain").textContent = "🏋 Treningsmodus";
   document.getElementById("btnTrainReset").style.display = "none";
+  const hbEnd = document.getElementById("btnHareStopp"); if(hbEnd) hbEnd.style.display = "none"; // v3.30
   document.getElementById("btnStart").disabled = false;
   document.getElementById("raceClock").textContent = "00:00.0";
   document.getElementById("raceInfo").textContent = "Ingen løp startet";
@@ -2422,16 +2476,27 @@ function endTraining(){
   renderLanes();
   broadcastState(true);
   const linjer = deler.map(d=>`<b>${d.navn}</b>: ${d.count} runder${d.best!==null?", beste "+fmtLap(d.best):" (ingen runder)"}`).join(" · ");
-  msg("Treningsmodus avsluttet. " + linjer, "ok");
+  msg("Treningsmodus avsluttet. " + linjer + (hare ? " · 🐇 Haren: " + hare.laps.length + " runder" : ""), "ok");
 }
 // nullstill rundelisten mens treningen pågår (beste tid starter på nytt)
 function resetTraining(){
   const r = state.race;
   if(!r || r.mode!=="train" || r.phase!=="running"){ msg("Treningsmodus er ikke aktiv.", "err"); return; }
   r.cars.forEach(c=>{ c.laps = []; c.lastTrig = now(); c.lastFlash = -1e9; });
+  if(r.hare){ r.hare.laps = []; r.hare.nextAt = now() + r.hare.paceMs; r.hare.lastFlash = -1e9; } // v3.30: haren nullstilles også
   renderLanes();
   broadcastState(true);
   msg("Rundene er nullstilt. Treningen fortsetter.", "ok");
+}
+// v3.30: stopp haren (pace car) mens treningsmodus fortsatt pågår
+function stoppHare(){
+  const r = state.race;
+  if(!r || r.mode!=="train" || !r.hare || r.hare.stoppet) return;
+  r.hare.stoppet = true;
+  const hb = document.getElementById("btnHareStopp"); if(hb) hb.style.display = "none";
+  msg("🐇 Haren er stoppet etter " + r.hare.laps.length + " runder.", "ok");
+  renderLanes();
+  broadcastState(true);
 }
 
 function bestLapOf(laps){ return lapTimes(laps).length ? Math.min(...lapTimes(laps)) : null; }
@@ -2509,6 +2574,22 @@ function renderLanes(){
         </div>`
       : `<div class="card" style="background:#111722;"><span class="info">Beste rundetid vises her så snart noen har fullført en runde.</span></div>`;
   }
+  // v3.30: haren (pace car) vises som eget kort nederst i treningsmodus
+  let hareHtml = "";
+  if(r.mode==="train" && r.hare){
+    const h = r.hare;
+    const hFlash = !h.stoppet && (now() - h.lastFlash) < 1200;
+    hareHtml = `<div class="card lane" style="border-left-color:#a78bfa;${hFlash ? "box-shadow:0 0 0 3px #a78bfa; background:#a78bfa22;" : ""}">
+      <div class="row" style="justify-content:space-between;">
+        <div><b>🐇 Hare</b> <span class="pill" style="background:#a78bfa26; color:#a78bfa;">Pace car</span>${h.stoppet ? '<span class="pill">STOPPET</span>' : ""}</div>
+        <div style="text-align:right; font-variant-numeric:tabular-nums;">
+          <div class="big">${h.laps.length} <span style="font-size:.9rem;color:#9fb3d1;">runder</span></div>
+          <div style="color:#9fb3d1;">Pace: <b style="color:#a78bfa;">${fmtLap(h.paceMs)}</b>/runde</div>
+        </div>
+      </div>
+      ${h.stoppet ? "" : `<div class="row" style="margin-top:6px;"><button class="danger" style="padding:4px 12px; font-size:.85rem;" onclick="stoppHare()">⏹ Stopp haren</button><span class="info">Virtuell bil som passerer mål hvert ${fmtLap(h.paceMs)} til den stoppes</span></div>`}
+    </div>`;
+  }
   el.innerHTML = trainTop + order.map(i=>{
     const c = r.cars[i];
     if(c.aktiv === false){ return ""; } // v3.21: tomme spor vises ikke under løpet (v3.7 deaktiverte dem)
@@ -2537,7 +2618,7 @@ function renderLanes(){
       </div>
       <div class="laps">${lapList}</div>
     </div>`;
-  }).join("");
+  }).join("") + hareHtml;
 }
 
 // ---------- Resultater og samlet fil ----------
@@ -2854,7 +2935,7 @@ function saveRecs(r){ memRecs = r; if(storageOK()) saveJSON(REC_KEY, r); }
 function registrerBane(navn){
   if(!navn) return;
   const b = loadBaner();
-  if(!b.some(x=>x.navn===navn)){ b.push({navn, foto:null, spor: state.laneCount, lengdeM: null}); // v3.0: antall spor i banen lagres på banen · v3.11: lengde i meter
+  if(!b.some(x=>x.navn===navn)){ b.push({navn, foto:null, spor: state.laneCount, lengdeM: null, ute: []}); // v3.0: antall spor i banen lagres på banen · v3.11: lengde i meter · v3.29: spor som er ute av drift
   b.sort((a,c)=>a.navn.localeCompare(c.navn,"nb")); saveBaner(b); }
   renderBaneUI();
 }
@@ -2890,6 +2971,45 @@ function lagreBaneData(){
   }
   saveBaner(b); renderBaneUI();
   msg("Banedata for «" + navn + "» er lagret.", "ok");
+}
+// ---------- v3.29: spor «ute av drift» (spor med feil) – lagres per bane, gjelder alle moduser ----------
+function baneSporUte(navn){
+  const t = navn ? loadBaner().find(x=>x.navn===navn) : null;
+  return (t && Array.isArray(t.ute)) ? t.ute : [];
+}
+function erSporUte(i){
+  const bane = (document.getElementById("baneName").value||"").trim();
+  return baneSporUte(bane).indexOf(i) !== -1;
+}
+function toggleSporUte(i){
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const b = loadBaner();
+  const t = b.find(x=>x.navn===navn);
+  if(!t){ msg("Velg en lagret bane først – sporstatus lagres på banen.", "err"); return; }
+  if(!Array.isArray(t.ute)) t.ute = [];
+  const ix = t.ute.indexOf(i);
+  const bleUte = ix === -1;
+  if(bleUte) t.ute.push(i); else t.ute.splice(ix, 1);
+  saveBaner(b);
+  renderBaneSporUte(); renderCarNames(); renderSporValg(); oppdaterStartModusTxt();
+  msg(bleUte
+    ? "Spor " + (i+1) + " på «" + navn + "» er satt UTE AV DRIFT – sporet deaktiveres i vanlige løp, trening og turnering til det settes i drift igjen."
+    : "Spor " + (i+1) + " på «" + navn + "» er i drift igjen.", "ok");
+}
+function renderBaneSporUte(){
+  const el = document.getElementById("baneSporUte");
+  if(!el) return;
+  const navn = (document.getElementById("baneName").value||"").trim();
+  const t = navn ? loadBaner().find(x=>x.navn===navn) : null;
+  if(!t){ el.innerHTML = ""; return; }
+  const n = state.laneCount;
+  const ute = baneSporUte(navn);
+  let html = '<div style="margin-top:6px;"><label style="margin:0; display:block;">Sporstatus – markér spor med feil:</label><div class="row" style="flex-wrap:wrap; margin-top:4px;">';
+  for(let i=0;i<n;i++){
+    const erUte = ute.indexOf(i) !== -1;
+    html += `<button style="border:2px solid ${LANE_COLORS[i] || "#33415c"};${erUte ? " background:#991b1b; color:#fff; font-weight:700;" : ""}" onclick="toggleSporUte(${i})">Spor ${i+1}: ${erUte ? "UTE AV DRIFT" : "i drift"}</button>`;
+  }
+  el.innerHTML = html + '</div><div class="info" style="margin-top:4px;">Spor som er satt «ute av drift» deaktiveres i alle moduser (vanlige løp, treningsmodus og turnering): de trigges ikke, trenger ingen sone og kommer ikke i resultater. Statusen lagres på banen og følger med i sikkerhetskopien.</div></div>';
 }
 // ---------- v3.16: soneoppsett per bane (soner + kontrollbilde) ----------
 // sonene lagres på banen og legges inn automatisk når banen velges (banevalget ligger i Oppsett-fanen)
@@ -3100,7 +3220,7 @@ function renderBaneUI(){
     if(bf) bf.textContent = "📷 Legg til banefoto";
     img.title = "";
   }
-  renderSoneUI(); oppdaterKortStatus();
+  renderSoneUI(); oppdaterKortStatus(); renderBaneSporUte(); // v3.29: sporstatus-knapper per bane
 }
 // skaler bildet ned i appen (maks bredde, JPEG), lagrer bare den lille utgaven
 function downscaleImage(file, maxW, cb){
@@ -3271,13 +3391,15 @@ function renderSporValg(){
     const inp = document.getElementById("carName"+i);
     const navn = (inp ? inp.value : "") || "–";
     const bytter = [];
-    for(let j=0;j<n;j++){ if(j!==i) bytter.push('<option value="' + j + '">Spor ' + (j+1) + '</option>'); }
+    for(let j=0;j<n;j++){ if(j!==i && !erSporUte(j)) bytter.push('<option value="' + j + '">Spor ' + (j+1) + '</option>'); } // v3.29: spor som er ute av drift, er ikke byttemål
+    const erUte = erSporUte(i); // v3.29: sporstatus per spor
     html += '<div class="row" style="margin-top:6px; justify-content:space-between; flex-wrap:wrap;">' +
-      '<label style="margin:0;"><span style="color:' + LANE_COLORS[i] + ';">●</span> Spor ' + (i+1) + ': <b>' + esc(navn) + '</b></label>' +
-      '<select style="min-width:120px;" onchange="if(this.value!==\'\'){ byttSpor(' + i + ', +this.value); this.value=\'\'; }">' +
-      '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select></div>';
+      '<label style="margin:0;"><span style="color:' + LANE_COLORS[i] + ';">●</span> Spor ' + (i+1) + ': <b>' + esc(navn) + '</b>' + (erUte ? ' <span class="pill" style="background:#991b1b; color:#fff; font-weight:700;">UTE AV DRIFT</span>' : '') + '</label>' +
+      '<select style="min-width:120px;"' + (erUte ? ' disabled' : '') + ' onchange="if(this.value!==\'\'){ byttSpor(' + i + ', +this.value); this.value=\'\'; }">' +
+      '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select>' +
+      '<button' + (erUte ? ' class="danger"' : '') + ' onclick="toggleSporUte(' + i + ')">' + (erUte ? '🔧 Sett spor ' + (i+1) + ' i drift' : '⚠️ Spor ' + (i+1) + ' har feil') + '</button></div>';
   }
-  el.innerHTML = html + '<div class="info" style="margin-top:6px;">Velg «Bytt med spor» for å flytte føreren til et annet spor – den som står der bytter til dette. Endringen gjelder fra neste løp.</div>';
+  el.innerHTML = html + '<div class="info" style="margin-top:6px;">Velg «Bytt med spor» for å flytte føreren til et annet spor – den som står der bytter til dette. Endringen gjelder fra neste løp. Har et spor feil (bro eller bil ute av drift), trykk «⚠️ Spor N har feil»: sporet deaktiveres i alle moduser til det settes i drift igjen, og statusen lagres på banen.</div>';
 }
 // bytt innholdet i to spor: fører, bil og visningsnavn bytter plass (v2.26)
 function byttSpor(a, b){
@@ -3690,10 +3812,11 @@ function turnStandardSetup(){
   const bane = (document.getElementById("baneName").value||"").trim();
   const t = loadBaner().find(x=>x.navn===bane);
   const banespor = Math.min(4, Math.max(1, (t && t.spor) ? t.spor : state.laneCount));
+  const ute = baneSporUte(bane); // v3.29: spor som er ute av drift på banen, er avhuket fra start
   return {
     bane, banespor, leder: "",
     forere: new Set(), biler: {},
-    spor: new Set([...Array(banespor).keys()]),
+    spor: new Set([...Array(banespor).keys()].filter(i=>ute.indexOf(i)===-1)),
     kval: { mode:"laps", amount:10 },
     fin:  { mode:"time", amount:5 }
   };
@@ -3703,13 +3826,13 @@ function turnVelgBane(v){
   turnSetup.bane = v;
   const t = loadBaner().find(x=>x.navn===v);
   turnSetup.banespor = Math.min(4, Math.max(1, (t && t.spor) ? t.spor : state.laneCount));
-  turnSetup.spor = new Set([...Array(turnSetup.banespor).keys()]);
+  turnSetup.spor = new Set([...Array(turnSetup.banespor).keys()].filter(i=>baneSporUte(v).indexOf(i)===-1)); // v3.29
   renderTurnering();
 }
 function turnSetSporAntall(v){
   if(!turnSetup) return;
   turnSetup.banespor = Math.min(4, Math.max(1, +v||4));
-  turnSetup.spor = new Set([...Array(turnSetup.banespor).keys()]);
+  turnSetup.spor = new Set([...Array(turnSetup.banespor).keys()].filter(i=>baneSporUte(turnSetup.bane).indexOf(i)===-1)); // v3.29
   renderTurnering();
 }
 function turnToggleSpor(i){ if(!turnSetup) return; if(turnSetup.spor.has(i)) turnSetup.spor.delete(i); else turnSetup.spor.add(i); renderTurnering(); }
@@ -4395,6 +4518,7 @@ function broadcastPayload(){
     timeUp: r.timeUp === true,
     countdownMs: r.phase==="countdown" ? Math.max(0, r.countdownEnd - now()) : 0,
     cars: r.cars.map(c=>({ aktiv: c.aktiv!==false, count:c.laps.length, durations:lapTimes(c.laps), finished:c.finished, dnf:c.dnf===true, lastMs: c.laps.length ? Math.round(c.laps[c.laps.length-1]) : null })),
+    hare: (r.mode==="train" && r.hare) ? { paceMs: r.hare.paceMs, count: r.hare.laps.length, stoppet: r.hare.stoppet===true } : null, // v3.30
     winnerIdx,
     resultat: (r.phase==="finished" && state.result) ? state.result : null // v2.31: sluttresultatet sendes til kontrollenheten
   };
@@ -4929,6 +5053,16 @@ function renderControl(d){
     if(d.sortLead && d.phase!=="countdown"){
       rekke.sort((a,b)=> ((d.cars[b].count||0)-(d.cars[a].count||0)) || (d.mode==="time" ? ((d.cars[a].lastMs ?? Infinity)-(d.cars[b].lastMs ?? Infinity)) : (sumMs(d.cars[a])-sumMs(d.cars[b]))));
     }
+    // v3.30: haren (pace car) fra sjefen vises nederst i treningsmodus
+    let hareCtrlHtml = "";
+    if(d.mode==="train" && d.hare){
+      const h = d.hare;
+      hareCtrlHtml = `<div class="card lane" style="border-left-color:#a78bfa; margin:8px 0;">
+        <div class="row" style="justify-content:space-between;"><b><span style="color:#a78bfa;">🐇</span> Hare</b>${h.stoppet?'<span class="pill">STOPPET</span>':''}
+        <span style="font-variant-numeric:tabular-nums;"><b>${h.count||0}</b> runder</span></div>
+        <div class="row" style="margin-top:4px; font-variant-numeric:tabular-nums;"><span>Pace: <b style="color:#a78bfa;">${fmtLap(h.paceMs)}</b>/runde</span></div>
+      </div>`;
+    }
     lanesEl.innerHTML = rekke.map(i=>{
       const n = d.names[i];
       const c = d.cars[i] || {};
@@ -4954,7 +5088,7 @@ function renderControl(d){
         + `</div>`
         + (apen && du.length ? `<div style="margin-top:6px;">${liste}</div>` : "")
         + `</div>`;
-    }).join("");
+    }).join("") + hareCtrlHtml;
   }
 }
 // vis/skjul hele rundelisten per bil på kontrollen (v2.20)
@@ -5068,6 +5202,16 @@ function renderSpectator(d){
       </div>`;
     }
   }
+  // v3.30: haren (pace car) fra tidtakeren vises nederst i treningsmodus
+  let hareSpecHtml = "";
+  if(d.mode==="train" && d.hare){
+    const h = d.hare;
+    hareSpecHtml = `<div class="card lane" style="border-left-color:#a78bfa;">
+      <div class="row" style="justify-content:space-between;"><div><b>🐇 Hare</b> <span class="pill" style="background:#a78bfa26; color:#a78bfa;">Pace car</span>${h.stoppet?'<span class="pill">STOPPET</span>':''}</div>
+      <div class="big">${h.count||0} <span style="font-size:.9rem;color:#9fb3d1;">runder</span></div></div>
+      <div class="row" style="margin-top:4px; font-variant-numeric:tabular-nums;"><span>Pace: <b style="color:#a78bfa;">${fmtLap(h.paceMs)}</b>/runde</span></div>
+    </div>`;
+  }
   document.getElementById("specLanes").innerHTML = trainTop + specOrder.map(i=>{
     const c = d.cars[i];
     if(c.aktiv===false){ return ""; } // v3.21: tomme spor vises ikke under løpet
@@ -5084,7 +5228,7 @@ function renderSpectator(d){
         <span>Beste: <b class="${best!==null&&best===gb?'globalbest':''}" style="${best!==null&&best!==gb?'color:#fbbf24':''}">${best!==null?fmtLap(best):"-"}${best!==null&&best===gb?" 🏆":""}</b></span>
       </div>
     </div>`;
-  }).join("");
+  }).join("") + hareSpecHtml;
 }
 // automatisk skjermmodus via ?se=KODE og kontrollmodus via ?kontroll=KODE i adressen
 (function autoSpectator(){
