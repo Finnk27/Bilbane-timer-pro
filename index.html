@@ -1390,6 +1390,9 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.42", date:"03.01.2027", items:[
+    "Stengt spor i Sporvalg-kortet er ryddet: den uvirksomme «Bytt med spor»-velgeren er tatt vekk, så raden viser bare «Åpne spor»-knappen – og det kommer ikke lenger grønne meldinger når et spor stenges eller åpnes, statusen vises i kortet og ved Start-knappen"
+  ]},
   { v:"v3.41", date:"03.01.2027", items:[
     "Sporvalg-kortet i Løp-fanen er ryddet opp: knappen «⚠️ Spor N har feil» heter nå «Steng spor N», og et stengt spor får knappen «Åpne spor N» – kortere og tydeligere tekst på alle knapper"
   ]},
@@ -3037,9 +3040,7 @@ function toggleSporUte(i){
   if(bleUte) t.ute.push(i); else t.ute.splice(ix, 1);
   saveBaner(b);
   renderBaneSporUte(); renderCarNames(); renderSporValg(); oppdaterStartModusTxt();
-  msg(bleUte
-    ? "Spor " + (i+1) + " på «" + navn + "» er satt UTE AV DRIFT – sporet deaktiveres i vanlige løp, trening og turnering til det settes i drift igjen."
-    : "Spor " + (i+1) + " på «" + navn + "» er i drift igjen.", "ok");
+  // v3.42: ingen melding – sporstatusen vises tydelig i kortet og ved Start-knappen
 }
 function renderBaneSporUte(){
   const el = document.getElementById("baneSporUte");
@@ -3637,8 +3638,9 @@ function renderSporValg(){
     const erUte = erSporUte(i); // v3.29: sporstatus per spor
     html += '<div class="row" style="margin-top:6px; justify-content:space-between; flex-wrap:wrap;">' +
       '<label style="margin:0;"><span style="color:' + LANE_COLORS[i] + ';">●</span> Spor ' + (i+1) + ': <b>' + esc(navn) + '</b>' + (erUte ? ' <span class="pill" style="background:#991b1b; color:#fff; font-weight:700;">UTE AV DRIFT</span>' : '') + '</label>' +
-      '<select style="min-width:120px;"' + (erUte ? ' disabled' : '') + ' onchange="if(this.value!==\'\'){ byttSpor(' + i + ', +this.value); this.value=\'\'; }">' +
-      '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select>' +
+      (erUte ? '' : // v3.42: stengt spor har ingen byttevelger – bare «Åpne spor»-knappen
+        '<select style="min-width:120px;" onchange="if(this.value!==\'\'){ byttSpor(' + i + ', +this.value); this.value=\'\'; }">' +
+        '<option value="">Bytt med spor…</option>' + bytter.join("") + '</select>') +
       '<button' + (erUte ? ' class="danger"' : '') + ' onclick="toggleSporUte(' + i + ')">' + (erUte ? '🔧 Åpne spor ' + (i+1) : '🚧 Steng spor ' + (i+1)) + '</button></div>';
   }
   el.innerHTML = html + '<div class="info" style="margin-top:6px;">Velg «Bytt med spor» for å flytte føreren til et annet spor – den som står der bytter til dette. Endringen gjelder fra neste løp. Skal et spor stenges (bro eller bil ute av drift), trykk «Steng spor N»: sporet deaktiveres i alle moduser til det åpnes igjen, og statusen lagres på banen.</div>';
