@@ -1388,6 +1388,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.34", date:"02.01.2027", items:[
+    "Bilfotoene er nå store miniatyrer (48 px) i biblioteket i stedet for de knøttsmå 26 px-ikonene",
+    "Nytt: miniatyr av den valgte bilen vises i Bilvalg i turneringsoppsettet – bilen oppdateres i bildet så snart den velges i listen"
+  ]},
   { v:"v3.33", date:"02.01.2027", items:[
     "Kortet «👥 Førere/lag/biler» er bygget om for mobil: hver fører og bil ligger nå i en egen rad med navnet til venstre og store knapper (✎, 📷 og «✕ Slett») til høyre – sletteknappen er rød og har god touch-flate, så det er lett å treffe riktig oppføring"
   ]},
@@ -3524,7 +3528,7 @@ function renderBib(){
   const c = b.biler.map((x,i)=>{
     const foto = b.bilerFoto && b.bilerFoto[x]; // v3.18: miniatyr hvis bilen har foto
     return `<div class="row" style="align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0; padding:6px 8px; background:#111722; border-radius:8px;">` +
-      `<span style="flex:1 1 120px; font-weight:700; display:flex; align-items:center; gap:6px;">${foto ? `<img src="${foto}" alt="" style="height:26px; width:26px; object-fit:cover; border-radius:4px;" /> ` : ""}${esc(x)}</span>` +
+      `<span style="flex:1 1 120px; font-weight:700; display:flex; align-items:center; gap:8px;">${foto ? `<img src="${foto}" alt="" style="height:48px; width:48px; object-fit:cover; border-radius:8px; flex:0 0 48px;" /> ` : ""}${esc(x)}</span>` +
       `<button style="${knappeStil}" onclick="endreBilNavn(${i})" title="Endre navn / slå sammen">✎</button>` +
       `<button style="${knappeStil}" onclick="bilFotoKlikk(${i})" title="Legg til eller bytt foto">📷</button>` +
       `<button style="${knappeStil} border-color:#991b1b; color:#e08c8c;" onclick="slettBil(${i})" title="Slett ${esc(x)}">✕ Slett</button></div>`;
@@ -4313,10 +4317,14 @@ function renderTurnering(){
       (s.forere.size ? [...s.forere].sort((a,b)=>a.localeCompare(b,"nb")).map(n=>{
         const ix = bib.forere.findIndex(f=>f.navn===n);
         // v3.31: én rad per fører – navnet og bilvalget hører sammen, også på mobil
+        // v3.34: miniatyr av valgt bil vises ved siden av bilvalget
+        const valgtBil = ((s.biler||{})[n] || "").trim();
+        const bfoto = (bib.bilerFoto && valgtBil && bib.bilerFoto[valgtBil]) || null;
         return '<div class="row" style="align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0; padding:4px 8px; background:#111722; border-radius:8px;">' +
           '<label style="margin:0; flex:1 1 110px;"><b>' + esc(n) + '</b></label>' +
+          (bfoto ? '<img src="' + bfoto + '" alt="" style="height:48px; width:48px; object-fit:cover; border-radius:8px; flex:0 0 48px;" />' : '') +
           '<select style="flex:1 1 140px; min-width:130px;" onchange="turnSetBilIx('+ix+', this.value)"><option value="">Velg bil…</option>' +
-          (bib.biler||[]).map(b=>'<option value="'+esc(b)+'"'+(b===((s.biler||{})[n]||"")?" selected":"")+'>'+esc(b)+'</option>').join("") + '</select></div>';
+          (bib.biler||[]).map(b=>'<option value="'+esc(b)+'"'+(b===valgtBil?" selected":"")+'>'+esc(b)+'</option>').join("") + '</select></div>';
       }).join("") : '<span class="info">huk av førere først – hver fører velger sin bil, som i vanlig racing.</span>') + '</div>' +
       '<div class="row" style="margin-top:8px;"><label style="margin:0;">Kvalifisering:</label>' +
       '<select onchange="turnSetFormat(\'kval\',\'mode\',this.value)"><option value="laps"'+(s.kval.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.kval.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
