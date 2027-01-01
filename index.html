@@ -1390,6 +1390,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.37", date:"02.01.2027", items:[
+    "Varslingen etter sikkerhetskopi viser nå full telling: løp, baner, førere og biler (tidligere bare løp og baner)",
+    "Nytt tips på iPhone/iPad: er «Lagre»-knappen grå i Fil-appen, må du velge en mappe som godtar filer – toppmappen «På min iPhone» godtar ikke lagring; bruk en undermappe, iCloud Drive eller «Nedlastinger», eller del kopien med AirDrop/e-post"
+  ]},
   { v:"v3.36", date:"02.01.2027", items:[
     "iPhone/iPad: sikkerhetskopier og CSV åpnes nå alltid i delingsarket, i Safari også – tidligere kunne Safari vise kopien som en side full av kode i stedet for å lagre den. Velg «Lagre til Fil(er)» i arket"
   ]},
@@ -1901,7 +1905,7 @@ const HELP_HTML = `
 <ul>
   <li><b>⬇ Sikkerhetskopi (alle data):</b> laster ned alt som én fil – også turneringsresultatene. Ta kopi med jevne mellomrom og før telefonbytte. Det er ikke nødvendig å ha løp for å ta kopi.</li>
   <li><b>⬇ Sikkerhetskopi (kun biler, førere, lag og baner):</b> nytt i 3.35 – tar kopi av bare biblioteket og banene, uten løp og turneringer. Passer når du har lagt inn nye biler, førere eller baner og bare vil ta vare på dem. Fila gjenopprettes som vanlig med «Gjenopprett fra sikkerhetskopi» og flettes inn.</li>
-  <li><b>iPhone/iPad:</b> vanlige nedlastinger virker ikke alltid i Safari, og kopien kan da vises som en side full av tekst i stedet for å lagres. Appen åpner derfor alltid delingsarket på iPhone/iPad – velg «Lagre til Fil(er)» for å ta vare på kopien. På Android og PC lastes fila ned som vanlig.</li>
+  <li><b>iPhone/iPad:</b> vanlige nedlastinger virker ikke alltid i Safari, og kopien kan da vises som en side full av tekst i stedet for å lagres. Appen åpner derfor alltid delingsarket på iPhone/iPad – velg «Lagre til Fil(er)» for å ta vare på kopien. På Android og PC lastes fila ned som vanlig. Er «Lagre»-knappen grå i Fil-appen, står du i en mappe som ikke godtar filer (typisk toppmappen «På min iPhone») – velg en undermappe, iCloud Drive eller «Nedlastinger», eller del kopien med AirDrop eller e-post rett fra arket.</li>
   <li><b>⬆ Gjenopprett fra sikkerhetskopi:</b> gir to valg:
     <ul>
       <li><b>Flett inn</b> (anbefalt i klubb): nye løp legges til, løp som finnes fra før hoppes over (ingen duplikater), baner/førere/biler slås sammen etter navn, og rekorder samles der raskeste tid vinner. Kan gjentas og kjøres begge veier mellom telefoner.</li>
@@ -3780,6 +3784,10 @@ function lastNedFil(filnavn, blob){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
   }
+  if(del && !globalThis.__lagreTipsVist){
+    globalThis.__lagreTipsVist = true;
+    setTimeout(()=>{ msg("💡 Er «Lagre» grå i Fil-appen: toppmappen «På min iPhone» godtar ikke filer – velg en mappe inni den, eller iCloud Drive eller «Nedlastinger». Du kan også dele kopien med AirDrop eller e-post direkte fra arket.", ""); }, 300);
+  }
   return del; // true = delingsark åpnet (iPhone/iPad), false = vanlig nedlasting
 }
 function exportCSV(){
@@ -3842,7 +3850,11 @@ function exportAllData(){
   };
   const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
   const del = lastNedFil("bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json", blob);
-  msg((del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)». " : "Sikkerhetskopi lastet ned. ") + "(" + data.history.length + " løp, " + data.baner.length + " baner" + (data.turnering ? ", inkludert turneringsresultatene" : "") + "). Oppbevar den et trygt sted.", "ok");
+  const antallTxt = data.history.length + " løp, " + data.baner.length + " baner, " +
+    data.bibliotek.forere.length + " førere, " + data.bibliotek.biler.length + " biler" +
+    (data.turnering ? ", inkludert turneringsresultatene" : "");
+  msg((del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)». " : "Sikkerhetskopi lastet ned. ") +
+    "(" + antallTxt + "). Oppbevar den et trygt sted.", "ok");
 }
 // v3.35: sikkerhetskopi av bare biler, førere, lag og baner – uten løp og turneringer
 function exportBibBackup(){
@@ -3852,7 +3864,8 @@ function exportBibBackup(){
   };
   const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
   const del = lastNedFil("bilbane-bilbase-" + new Date().toISOString().slice(0,10) + ".json", blob);
-  msg((del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)». " : "Bilbase-kopi lastet ned. ") + "(" + data.baner.length + " baner, " + data.bibliotek.forere.length + " førere, " + data.bibliotek.biler.length + " biler). Kan gjenopprettes med «Gjenopprett fra sikkerhetskopi».", "ok");
+  msg((del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)». " : "Bilbase-kopi lastet ned. ") +
+    "(" + data.baner.length + " baner, " + data.bibliotek.forere.length + " førere, " + data.bibliotek.biler.length + " biler). Kan gjenopprettes med «Gjenopprett fra sikkerhetskopi».", "ok");
 }
 // flett sikkerhetskopi inn i eksisterende data: løp etter ID (ingen duplikater),
 // baner/førere/biler etter navn, rekorder der beste tid vinner
