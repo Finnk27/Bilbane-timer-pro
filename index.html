@@ -329,7 +329,7 @@
         <button onclick="document.getElementById('impFile').click()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
         <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       </div>
-      <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen. På iPhone i fullskjerm-modus åpnes delingsarket – velg «Lagre til Fil(er)».</p>
+      <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen. På iPhone/iPad åpnes delingsarket – velg «Lagre til Fil(er)».</p>
       <div class="row" style="margin-top:12px;">
         <button onclick="toggleKort('Sikkerhetskopi')">▲ Lukk kortet</button>
       </div>
@@ -461,7 +461,7 @@
       <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importAllData(this)" />
     </div>
-    <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. På iPhone i fullskjerm-modus åpnes delingsarket – velg «Lagre til Fil(er)».</p>
+    <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. På iPhone/iPad åpnes delingsarket – velg «Lagre til Fil(er)».</p>
     <div id="historyList" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -1390,6 +1390,9 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.36", date:"02.01.2027", items:[
+    "iPhone/iPad: sikkerhetskopier og CSV åpnes nå alltid i delingsarket, i Safari også – tidligere kunne Safari vise kopien som en side full av kode i stedet for å lagre den. Velg «Lagre til Fil(er)» i arket"
+  ]},
   { v:"v3.35", date:"02.01.2027", items:[
     "Feilretting: «Sikkerhetskopi (alle data)» og CSV-eksport gjorde ingenting – nedlastingen er bygget om og virker nå også uten løpsdata",
     "Nytt: «Sikkerhetskopi (kun biler, førere, lag og baner)» – tar kopi av bare biblioteket og banene, uten løp og turneringer; fila kan gjenopprettes som vanlig med fletting",
@@ -1898,7 +1901,7 @@ const HELP_HTML = `
 <ul>
   <li><b>⬇ Sikkerhetskopi (alle data):</b> laster ned alt som én fil – også turneringsresultatene. Ta kopi med jevne mellomrom og før telefonbytte. Det er ikke nødvendig å ha løp for å ta kopi.</li>
   <li><b>⬇ Sikkerhetskopi (kun biler, førere, lag og baner):</b> nytt i 3.35 – tar kopi av bare biblioteket og banene, uten løp og turneringer. Passer når du har lagt inn nye biler, førere eller baner og bare vil ta vare på dem. Fila gjenopprettes som vanlig med «Gjenopprett fra sikkerhetskopi» og flettes inn.</li>
-  <li><b>iPhone:</b> startes appen fra hjem-skjermen (fullskjerm), blokkerer iPhone vanlige nedlastinger. Appen åpner da delingsarket i stedet – velg «Lagre til Fil(er)» for å ta vare på kopien. I Safari virker nedlastingen som vanlig.</li>
+  <li><b>iPhone/iPad:</b> vanlige nedlastinger virker ikke alltid i Safari, og kopien kan da vises som en side full av tekst i stedet for å lagres. Appen åpner derfor alltid delingsarket på iPhone/iPad – velg «Lagre til Fil(er)» for å ta vare på kopien. På Android og PC lastes fila ned som vanlig.</li>
   <li><b>⬆ Gjenopprett fra sikkerhetskopi:</b> gir to valg:
     <ul>
       <li><b>Flett inn</b> (anbefalt i klubb): nye løp legges til, løp som finnes fra før hoppes over (ingen duplikater), baner/førere/biler slås sammen etter navn, og rekorder samles der raskeste tid vinner. Kan gjentas og kjøres begge veier mellom telefoner.</li>
@@ -3757,11 +3760,12 @@ function clearHistory(){
 
 // v3.35: felles nedlasting som også virker på iPhone – i hjem-skjerm-modus (fullskjerm) åpnes delingsarket i stedet
 function lastNedFil(filnavn, blob){
+  // v3.36: på iPhone/iPad brukes alltid delingsarket – Safari åpner ellers blob-adressen
+  // som en side full av JSON-kode i stedet for å lagre fila
   let del = false;
   try{
     const erIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const fullskjerm = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    if(erIOS && fullskjerm){
+    if(erIOS){
       const fil = new File([blob], filnavn, { type: blob.type });
       if(navigator.canShare && navigator.canShare({ files:[fil] })){
         navigator.share({ files:[fil] }).catch(()=>{});
@@ -3776,7 +3780,7 @@ function lastNedFil(filnavn, blob){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
   }
-  return del; // true = delingsark åpnet (iPhone), false = vanlig nedlasting
+  return del; // true = delingsark åpnet (iPhone/iPad), false = vanlig nedlasting
 }
 function exportCSV(){
   const hist = loadHistory();
