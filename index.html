@@ -326,9 +326,10 @@
     <div id="kortSikkerhetskopiKropp" style="display:none; margin-top:10px;">
       <div class="row">
         <button class="primary" onclick="exportAllData()">⬇ Sikkerhetskopi (alle data)</button>
+        <button onclick="document.getElementById('impFile').click()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
         <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       </div>
-      <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen.</p>
+      <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen. På iPhone i fullskjerm-modus åpnes delingsarket – velg «Lagre til Fil(er)».</p>
       <div class="row" style="margin-top:12px;">
         <button onclick="toggleKort('Sikkerhetskopi')">▲ Lukk kortet</button>
       </div>
@@ -456,10 +457,11 @@
     </div>
     <div class="row" style="margin-top:10px; border-top:1px solid #263043; padding-top:10px;">
       <button onclick="exportAllData()">⬇ Sikkerhetskopi (alle data)</button>
+      <button onclick="document.getElementById('impFile').click()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
       <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importAllData(this)" />
     </div>
-    <p class="info" style="margin-top:8px;">Sikkerhetskopien inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). Ta en kopi med jevne mellomrom, og før du bytter telefon.</p>
+    <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. På iPhone i fullskjerm-modus åpnes delingsarket – velg «Lagre til Fil(er)».</p>
     <div id="historyList" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -1388,6 +1390,11 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.35", date:"02.01.2027", items:[
+    "Feilretting: «Sikkerhetskopi (alle data)» og CSV-eksport gjorde ingenting – nedlastingen er bygget om og virker nå også uten løpsdata",
+    "Nytt: «Sikkerhetskopi (kun biler, førere, lag og baner)» – tar kopi av bare biblioteket og banene, uten løp og turneringer; fila kan gjenopprettes som vanlig med fletting",
+    "På iPhone med appen startet fra hjem-skjermen åpnes delingsarket i stedet for en nedlasting som iPhone ellers blokkerer – velg «Lagre til Fil(er)» der"
+  ]},
   { v:"v3.34", date:"02.01.2027", items:[
     "Bilfotoene er nå store miniatyrer (48 px) i biblioteket i stedet for de knøttsmå 26 px-ikonene",
     "Nytt: miniatyr av den valgte bilen vises i Bilvalg i turneringsoppsettet – bilen oppdateres i bildet så snart den velges i listen"
@@ -1889,7 +1896,9 @@ const HELP_HTML = `
 <h3>9. Sikkerhetskopi, fletting og klubbbruk</h3>
 <p>All data (løp, baner med foto, førere/biler, rekorder og oppsett) ligger på telefonen som kjører løpene. I fanen <b>Historikk</b>:</p>
 <ul>
-  <li><b>⬇ Sikkerhetskopi (alle data):</b> laster ned alt som én fil – også turneringsresultatene. Ta kopi med jevne mellomrom og før telefonbytte.</li>
+  <li><b>⬇ Sikkerhetskopi (alle data):</b> laster ned alt som én fil – også turneringsresultatene. Ta kopi med jevne mellomrom og før telefonbytte. Det er ikke nødvendig å ha løp for å ta kopi.</li>
+  <li><b>⬇ Sikkerhetskopi (kun biler, førere, lag og baner):</b> nytt i 3.35 – tar kopi av bare biblioteket og banene, uten løp og turneringer. Passer når du har lagt inn nye biler, førere eller baner og bare vil ta vare på dem. Fila gjenopprettes som vanlig med «Gjenopprett fra sikkerhetskopi» og flettes inn.</li>
+  <li><b>iPhone:</b> startes appen fra hjem-skjermen (fullskjerm), blokkerer iPhone vanlige nedlastinger. Appen åpner da delingsarket i stedet – velg «Lagre til Fil(er)» for å ta vare på kopien. I Safari virker nedlastingen som vanlig.</li>
   <li><b>⬆ Gjenopprett fra sikkerhetskopi:</b> gir to valg:
     <ul>
       <li><b>Flett inn</b> (anbefalt i klubb): nye løp legges til, løp som finnes fra før hoppes over (ingen duplikater), baner/førere/biler slås sammen etter navn, og rekorder samles der raskeste tid vinner. Kan gjentas og kjøres begge veier mellom telefoner.</li>
@@ -3746,16 +3755,36 @@ function clearHistory(){
   }
 }
 
+// v3.35: felles nedlasting som også virker på iPhone – i hjem-skjerm-modus (fullskjerm) åpnes delingsarket i stedet
+function lastNedFil(filnavn, blob){
+  let del = false;
+  try{
+    const erIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const fullskjerm = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if(erIOS && fullskjerm){
+      const fil = new File([blob], filnavn, { type: blob.type });
+      if(navigator.canShare && navigator.canShare({ files:[fil] })){
+        navigator.share({ files:[fil] }).catch(()=>{});
+        del = true;
+      }
+    }
+  }catch(e){}
+  if(!del){
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    a.href = url; a.download = filnavn;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
+  }
+  return del; // true = delingsark åpnet (iPhone), false = vanlig nedlasting
+}
 function exportCSV(){
   const hist = loadHistory();
   if(!hist.length){ msg("Ingen løp å eksportere.", "err"); return; }
   const csv = byggCSV(hist);
   const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "bilbane_resultater.csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  msg("CSV-fil generert.", "ok");
+  const del = lastNedFil("bilbane_resultater.csv", blob);
+  msg(del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)» for å ta vare på CSV-fila." : "CSV-fil generert.", "ok");
 }
 // felles CSV-bygger: brukes både av tidtakeren og kontrollenheten (v2.11)
 function byggCSV(hist){
@@ -3808,10 +3837,18 @@ function exportAllData(){
     setup
   };
   const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
-  a.href = URL.createObjectURL(blob);
-  a.download = "bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json";
-  document.body.appendChild(a); a.click(); a.remove();
-  msg("Sikkerhetskopi lastet ned (" + data.history.length + " løp, " + data.baner.length + " baner" + (data.turnering ? ", inkludert turneringsresultatene" : "") + "). Oppbevar den et trygt sted.", "ok");
+  const del = lastNedFil("bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json", blob);
+  msg((del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)». " : "Sikkerhetskopi lastet ned. ") + "(" + data.history.length + " løp, " + data.baner.length + " baner" + (data.turnering ? ", inkludert turneringsresultatene" : "") + "). Oppbevar den et trygt sted.", "ok");
+}
+// v3.35: sikkerhetskopi av bare biler, førere, lag og baner – uten løp og turneringer
+function exportBibBackup(){
+  const data = {
+    app: "bilbane-timer", versjon: APP_VERSION, dato: new Date().toISOString(),
+    baner: loadBaner(), bibliotek: loadBib(), klubbnavn: state.club || ""
+  };
+  const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
+  const del = lastNedFil("bilbane-bilbase-" + new Date().toISOString().slice(0,10) + ".json", blob);
+  msg((del ? "Delingsarket er åpnet – velg «Lagre til Fil(er)». " : "Bilbase-kopi lastet ned. ") + "(" + data.baner.length + " baner, " + data.bibliotek.forere.length + " førere, " + data.bibliotek.biler.length + " biler). Kan gjenopprettes med «Gjenopprett fra sikkerhetskopi».", "ok");
 }
 // flett sikkerhetskopi inn i eksisterende data: løp etter ID (ingen duplikater),
 // baner/førere/biler etter navn, rekorder der beste tid vinner
@@ -5013,10 +5050,7 @@ function lastNedCSV(){
   if(!ctrlHistoryData || !ctrlHistoryData.length){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "Ingen løp å eksportere."; return; }
   const csv = byggCSV(ctrlHistoryData);
   const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "bilbane_resultater.csv";
-  document.body.appendChild(a); a.click(); a.remove();
+  lastNedFil("bilbane_resultater.csv", blob);
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ CSV-fil lastet ned (" + ctrlHistoryData.length + " løp).";
 }
 // sikkerhetskopi: kontrollen ber om kopien og laster den ned her (v2.13)
@@ -5028,10 +5062,7 @@ function beOmBackup(){
 function lastNedBackup(data){
   if(!data){ const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "⚠️ Kommer ikke i gang med sikkerhetskopien."; return; }
   const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json";
-  document.body.appendChild(a); a.click(); a.remove();
+  lastNedFil("bilbane-sikkerhetskopi-" + new Date().toISOString().slice(0,10) + ".json", blob);
   const el = document.getElementById("ctrlStatus"); if(el) el.textContent = "✅ Sikkerhetskopi lastet ned (" + (data.history ? data.history.length : 0) + " løp, " + (data.baner ? data.baner.length : 0) + " baner). Oppbevar den et trygt sted.";
 }
 // slett enkelt løp og all historikk fra kontrollen (v2.13); gjenoppretting gjøres på tidtakeren
