@@ -1387,6 +1387,9 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.31", date:"02.01.2027", items:[
+    "Bilvalget i turneringsoppsettet er bygget om på mobil: hver fører får nå en egen rad med navnet til venstre og bilvalget til høyre, så navn og «Velg bil»-felt hører tydelig sammen"
+  ]},
   { v:"v3.30", date:"01.01.2027", items:[
     "Nytt: 🐇 Hare (pace car) i treningsmodus – huk av «Hare i treningsmodus» ved Start-knappen og oppgi rundetiden i sekunder, så passerer en virtuell bil mållinjen med jevne mellomrom til den stoppes",
     "Haren vises som et lilla kort med rundetelling og pace-tid hos sjefen, på assistenten og på LIVE-skjermen, og stoppes når som helst med «⏹ Stopp haren»; den nullstilles sammen med resten av treningen og tas med i oppsummeringen når treningen avsluttes",
@@ -4124,8 +4127,11 @@ function renderTurnering(){
       '<div style="margin-top:8px;"><b>Bilvalg:</b> ' +
       (s.forere.size ? [...s.forere].sort((a,b)=>a.localeCompare(b,"nb")).map(n=>{
         const ix = bib.forere.findIndex(f=>f.navn===n);
-        return '<span class="pill" style="margin:2px;">'+esc(n)+': <select onchange="turnSetBilIx('+ix+', this.value)"><option value="">Velg bil…</option>' +
-          (bib.biler||[]).map(b=>'<option value="'+esc(b)+'"'+(b===((s.biler||{})[n]||"")?" selected":"")+'>'+esc(b)+'</option>').join("") + '</select></span>';
+        // v3.31: én rad per fører – navnet og bilvalget hører sammen, også på mobil
+        return '<div class="row" style="align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0; padding:4px 8px; background:#111722; border-radius:8px;">' +
+          '<label style="margin:0; flex:1 1 110px;"><b>' + esc(n) + '</b></label>' +
+          '<select style="flex:1 1 140px; min-width:130px;" onchange="turnSetBilIx('+ix+', this.value)"><option value="">Velg bil…</option>' +
+          (bib.biler||[]).map(b=>'<option value="'+esc(b)+'"'+(b===((s.biler||{})[n]||"")?" selected":"")+'>'+esc(b)+'</option>').join("") + '</select></div>';
       }).join("") : '<span class="info">huk av førere først – hver fører velger sin bil, som i vanlig racing.</span>') + '</div>' +
       '<div class="row" style="margin-top:8px;"><label style="margin:0;">Kvalifisering:</label>' +
       '<select onchange="turnSetFormat(\'kval\',\'mode\',this.value)"><option value="laps"'+(s.kval.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.kval.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
