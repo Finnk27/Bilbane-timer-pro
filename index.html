@@ -153,6 +153,7 @@
         <button id="btnBanefoto" onclick="document.getElementById('baneFoto').click()">📷 Legg til banefoto</button>
         <button id="btnFotoSlett" onclick="slettBanefoto()" style="display:none;">Slett foto</button>
         <button id="btnBaneSlett" class="danger" onclick="slettBane()" style="display:none;">🗑 Slett bane</button>
+        <button id="btnBaneEndre" onclick="endreBaneNavn()" style="display:none;">✎ Endre navn</button>
         <img id="baneFotoPrev" alt="Banelayout" title="Trykk for å se banefotoet" onclick="visBanefoto()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
       </div>
       <div class="row" style="margin-top:12px;">
@@ -1387,6 +1388,14 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.33", date:"02.01.2027", items:[
+    "Kortet «👥 Førere/lag/biler» er bygget om for mobil: hver fører og bil ligger nå i en egen rad med navnet til venstre og store knapper (✎, 📷 og «✕ Slett») til høyre – sletteknappen er rød og har god touch-flate, så det er lett å treffe riktig oppføring"
+  ]},
+  { v:"v3.32", date:"02.01.2027", items:[
+    "Nytt: trygg omnavning med ✎-knappen – førere, biler og baner kan få nytt navn, og appen oppdaterer samtidig historikk, banerekorder, turneringer og sporvalg som bruker det gamle navnet, slik at statistikken samles i én oppføring",
+    "Skriver du navnet likt som en som finnes fra før, slås de sammen (bekreftes først): duplikaten fjernes fra biblioteket og alle data føres over på riktig navn – ingenting slettes",
+    "Nytt: duplikatsjekk – etter fletting av sikkerhetskopi advarer appen om navn som er nesten like (skrivefeil, mellomrom, store/små bokstaver), og knappen «🔍 Sjekk for duplikater» i biblioteket kan brukes når som helst"
+  ]},
   { v:"v3.31", date:"02.01.2027", items:[
     "Bilvalget i turneringsoppsettet er bygget om på mobil: hver fører får nå en egen rad med navnet til venstre og bilvalget til høyre, så navn og «Velg bil»-felt hører tydelig sammen"
   ]},
@@ -1839,7 +1848,7 @@ const HELP_HTML = `
   <li><b>Nedtelling:</b> standard 6 sekunder. Se startlyset under pkt. 5.</li>
   <li><b>Bane:</b> banen for det kommende løpet velges i kortet «🏁 Baner» i Oppsett-fanen (fra v3.19), og Løp-fanen viser bare hvilken bane som er valgt, med en «Endre i Oppsett»-knapp. Velges en lagret bane, vises en hake «✓ navn» i banekortet som bekrefter at dette er gjeldende bane. Nye baner med <b>antall spor</b>, <b>lengde i meter</b> og banefoto legges inn i samme kort (trykk på fotoet for fullskjerm, bytte eller slette). Der vises også banens rekord: beste rundetid, hvilket spor den ble kjørt på, fører og dato – er lengden oppgitt, vises også farten i km/t med 2 desimaler i parentes bak tiden. Knappen «📋 Baner-tabell» viser alle baner med data, klar for utskrift eller deling. Knappen «🗑 Slett bane» fjerner banen, fotoet og banens rekorder etter bekreftelse.</li>
   <li><b>Klubb/arrangør:</b> valgfritt navn (og klubblogo) som legges inn i kortet «🎪 Klubb og arrangør» i Oppsett-fanen; vises på live-skjermen, i resultatene og som egen kolonne i CSV-en.</li>
-  <li><b>Førere/lag/biler:</b> førere, lag og bilmerker legges inn i kortet «👥 Førere/lag/biler» i Oppsett-fanen og kan hurtigvelges på sporene. Fra v3.18 kan hver bil få et lite foto: trykk 📷 på bilen og velg et bilde, som komprimeres til en liten utgave og vises som miniatyr i listen (trykk 📷 igjen for å bytte). Biblioteket rommer maks 100 biler, og fotoene følger med i sikkerhetskopien.</li>
+  <li><b>Førere/lag/biler:</b> førere, lag og bilmerker legges inn i kortet «👥 Førere/lag/biler» i Oppsett-fanen og kan hurtigvelges på sporene. Fra v3.18 kan hver bil få et lite foto: trykk 📷 på bilen og velg et bilde, som komprimeres til en liten utgave og vises som miniatyr i listen (trykk 📷 igjen for å bytte). Biblioteket rommer maks 100 biler, og fotoene følger med i sikkerhetskopien. Fra v3.32 kan navnene endres trygt med ✎-knappen: skriver du et nytt navn, oppdateres historikk, banerekorder, turneringer og sporvalg som bruker det gamle navnet, slik at statistikken samles i én oppføring. Skriver du navnet likt som en som finnes fra før (f.eks. etter en skrivefeil), slås de sammen etter bekreftelse: duplikaten fjernes fra biblioteket og alle data føres over på riktig navn – ingenting slettes. Baner omdøpes med «✎ Endre navn» i Baner-kortet på samme måte. Knappen «🔍 Sjekk for duplikater» leter etter navn som er nesten like (skrivefeil, mellomrom, store/små bokstaver), og appen advarer automatisk etter fletting av en sikkerhetskopi.</li>
 </ul>
 
 <h3>5. Under løpet: startlys, GO! og falskstart</h3>
@@ -3201,6 +3210,8 @@ function renderBaneUI(){
   const bf = document.getElementById("btnBanefoto");
   const bs = document.getElementById("btnBaneSlett");
   if(bs) bs.style.display = t ? "" : "none";
+  const be = document.getElementById("btnBaneEndre"); // v3.32: omdøping av bane
+  if(be) be.style.display = t ? "" : "none";
   // v3.11: redigerbare banedata (spor og lengde) og visning av banens rekord med fart
   const sa = document.getElementById("baneSporAntall"), le = document.getElementById("baneLengde");
   if(sa){ sa.value = t && t.spor ? String(t.spor) : ""; sa.disabled = !t; }
@@ -3321,6 +3332,167 @@ function slettBil(i){
   if(b.bilerFoto) delete b.bilerFoto[navn]; // v3.18: fotoet følger bilen ut
   saveBib(b); renderBib(); renderCarNames();
 }
+
+// ---------- v3.32: trygg omnavning og sammenslåing av duplikater ----------
+// rekursiv hjelper: bytter ut alle strenger i objekter, array og Set (turneringsdata og oppsett)
+function dypBytt(o, fn){
+  if(typeof o === "string") return fn(o);
+  if(Array.isArray(o)) return o.map(x=>dypBytt(x, fn));
+  if(o instanceof Set) return new Set([...o].map(x=>dypBytt(x, fn)));
+  if(o && typeof o === "object"){ const r = {}; Object.keys(o).forEach(k=>{ r[k] = dypBytt(o[k], fn); }); return r; }
+  return o;
+}
+// visningsnavnet «Fører (Bil)» settes sammen på nytt med det nye navnet
+function visningsNavn(forer, bil){ return bil ? forer + " (" + bil + ")" : forer; }
+// oppdaterer ALLE steder et navn er brukt: historikk, rekorder, turnering og oppsett.
+// type: "forer" | "bil" | "bane". Ingenting slettes, navnene byttes bare over alt.
+function byttNavnReferanser(type, gammel, ny){
+  const lik = s => String(s||"").toLowerCase() === gammel.toLowerCase();
+  // visningsnavn «Fører (Bil)» i historikk og rekorder
+  const delMatch = s => {
+    const d = navnDeler(s);
+    if(type==="forer" && lik(d.forer)) return visningsNavn(ny, d.bil);
+    if(type==="bil" && lik(d.bil)) return visningsNavn(d.forer, ny);
+    return s;
+  };
+  const navnFn = s => lik(s) ? ny : delMatch(s);
+  // historikk: banenavn og bil-/førernavn i hvert løp
+  const hist = loadHistory();
+  hist.forEach(r=>{
+    if(type==="bane" && lik(r.bane)) r.bane = ny;
+    if(type!=="bane" && Array.isArray(r.cars)) r.cars.forEach(c=>{ if(c && typeof c.name === "string") c.name = navnFn(c.name); });
+  });
+  persistHistory(hist);
+  // rekorder: banenavn er nøkkelen, forer er lagret som visningsnavn
+  const recs = loadRecs(); const nyRecs = {};
+  Object.keys(recs).forEach(k=>{
+    nyRecs[(type==="bane" && lik(k)) ? ny : k] = recs[k];
+  });
+  if(type!=="bane") Object.keys(nyRecs).forEach(k=>{
+    const t = nyRecs[k];
+    if(t.banerekord && typeof t.banerekord.forer === "string") t.banerekord.forer = delMatch(t.banerekord.forer);
+    (t.spor||{}) && Object.keys(t.spor).forEach(ix=>{ if(t.spor[ix] && typeof t.spor[ix].forer === "string") t.spor[ix].forer = delMatch(t.spor[ix].forer); });
+  });
+  saveRecs(nyRecs);
+  // turnering: aktiv turnering (T) og pågående oppsett (turnSetup)
+  if(T){ T = dypBytt(T, navnFn); if(type==="forer" && T.biler){ // bilvalget er nøkklet per fører
+      const nb = {}; Object.keys(T.biler).forEach(k=>{ nb[lik(k)?ny:k] = T.biler[k]; }); T.biler = nb; }
+    try{ saveJSON(TURN_KEY, T); }catch(e){} }
+  if(turnSetup){ turnSetup = dypBytt(turnSetup, navnFn);
+    if(type==="forer" && turnSetup.biler){ const nb = {}; Object.keys(turnSetup.biler).forEach(k=>{ nb[lik(k)?ny:k] = turnSetup.biler[k]; }); turnSetup.biler = nb; } }
+  // oppsettet: sporvalgene («Fører (Bil)») og lagret banevalg
+  try{
+    const s = JSON.parse(localStorage.getItem(SETUP_KEY) || "null");
+    if(s && Array.isArray(s.names)) s.names = s.names.map(x=>navnFn(String(x)));
+    if(s) localStorage.setItem(SETUP_KEY, JSON.stringify(s));
+  }catch(e){}
+  if(type==="bane"){
+    const baner = loadBaner(); const t = baner.find(x=>lik(x.navn));
+    if(t){ t.navn = ny; saveBaner(baner); }
+    if(lik(lastBane())) saveLastBane(ny); // siste valgte bane følger med
+    const sel = document.getElementById("baneName"); if(sel) sel.value = ny;
+  }
+  if(type==="bil"){
+    const b = loadBib();
+    if(!b.bilerFoto) b.bilerFoto = {};
+    if(b.bilerFoto[gammel] && !b.bilerFoto[ny]) b.bilerFoto[ny] = b.bilerFoto[gammel]; // fotoet følger navnet
+    delete b.bilerFoto[gammel];
+    saveBib(b);
+  }
+}
+// endre navn på en fører, eller slå sammen to førere (duplikat med skrivefeil)
+function endreForerNavn(i){
+  const b = loadBib(); const gammel = b.forere[i] && b.forere[i].navn;
+  if(!gammel){ return; }
+  const ny = prompt("Endre navnet på «" + gammel + "» (riktig skrivemåte):", gammel);
+  if(ny === null) return;
+  const n = ny.trim();
+  if(!n){ msg("Navnet kan ikke være tomt.", "err"); return; }
+  if(n === gammel) return;
+  const finnes = b.forere.some((x,ix)=>ix !== i && x.navn.toLowerCase() === n.toLowerCase());
+  if(finnes && !confirm("«" + n + "» finnes allerede i biblioteket.\n\nOK = SLÅ SAMMEN: «" + gammel + "» fjernes fra biblioteket, og alle løp, rekorder og turneringer med dette navnet føres over på «" + n + "». Ingenting slettes.")) return;
+  if(finnes){
+    const mottaker = b.forere.find(x=>x.navn.toLowerCase() === n.toLowerCase());
+    if(mottaker && !mottaker.lag) mottaker.lag = b.forere[i].lag || ""; // laget følger med hvis målet mangler det
+    b.forere.splice(i,1);
+  } else {
+    b.forere[i].navn = n;
+  }
+  saveBib(b);
+  byttNavnReferanser("forer", gammel, n);
+  renderBib(); renderCarNames(); renderRecords(); renderHistory(); renderTurnering();
+  msg((finnes ? "Slått sammen: " : "Navnet er endret: ") + "«" + gammel + "» → «" + n + "». Historikk, rekorder, turneringer og oppsett er oppdatert.", "ok");
+}
+// endre navn på en bil, eller slå sammen to biler (duplikat med skrivefeil)
+function endreBilNavn(i){
+  const b = loadBib(); const gammel = b.biler[i];
+  if(!gammel){ return; }
+  const ny = prompt("Endre navnet på «" + gammel + "» (riktig skrivemåte):", gammel);
+  if(ny === null) return;
+  const n = ny.trim();
+  if(!n){ msg("Navnet kan ikke være tomt.", "err"); return; }
+  if(n === gammel) return;
+  const finnes = b.biler.some((x,ix)=>ix !== i && String(x).toLowerCase() === n.toLowerCase());
+  if(finnes && !confirm("«" + n + "» finnes allerede i biblioteket.\n\nOK = SLÅ SAMMEN: «" + gammel + "» fjernes fra biblioteket, og alle løp, rekorder og oppsett med dette navnet føres over på «" + n + "». Ingenting slettes.")) return;
+  if(finnes) b.biler.splice(i,1); else b.biler[i] = n;
+  saveBib(b);
+  byttNavnReferanser("bil", gammel, n);
+  renderBib(); renderCarNames(); renderRecords(); renderHistory();
+  msg((finnes ? "Slått sammen: " : "Navnet er endret: ") + "«" + gammel + "» → «" + n + "». Historikk, rekorder, turneringer og oppsett er oppdatert.", "ok");
+}
+// endre navn på en lagret bane: historikk, rekorder og banevalg følger med
+function endreBaneNavn(){
+  const gammel = (document.getElementById("baneName").value || "").trim();
+  if(!gammel){ msg("Velg en bane i listen først.", "err"); return; }
+  const baner = loadBaner();
+  if(!baner.some(x=>x.navn === gammel)){ msg("Banen er ikke lagret ennå – lagre den først.", "err"); return; }
+  const ny = prompt("Endre navnet på banen «" + gammel + "»:", gammel);
+  if(ny === null) return;
+  const n = ny.trim();
+  if(!n){ msg("Navnet kan ikke være tomt.", "err"); return; }
+  if(n === gammel) return;
+  if(baner.some(x=>x.navn.toLowerCase() === n.toLowerCase())){ msg("En bane med navnet «" + n + "» finnes fra før.", "err"); return; }
+  byttNavnReferanser("bane", gammel, n);
+  renderBaneUI(); renderRecords(); renderHistory(); renderTurnering(); oppdaterStartModusTxt();
+  msg("Banen er omdøpt: «" + gammel + "» → «" + n + "». Historikk, rekorder og banevalg er oppdatert.", "ok");
+}
+// v3.32: leter etter navn som er like, men ikke helt like (skrivefeil, mellomrom, store/små bokstaver)
+function levAvstand(a, b){
+  if(Math.abs(a.length - b.length) > 2) return 99;
+  const m = a.length, n = b.length;
+  const d = Array.from({length:m+1}, (_,i)=>{ const r = new Array(n+1).fill(0); r[0] = i; return r; });
+  for(let j=0; j<=n; j++) d[0][j] = j;
+  for(let i=1; i<=m; i++) for(let j=1; j<=n; j++)
+    d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1] + (a[i-1]===b[j-1] ? 0 : 1));
+  return d[m][n];
+}
+function finnNavnDuplikater(){
+  const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g, " ");
+  const ligner = (a, b)=>{
+    a = norm(a); b = norm(b);
+    if(!a || !b || a === b) return a === b && a; // tomme navn rapporteres ikke
+    const L = Math.max(a.length, b.length);
+    return levAvstand(a, b) <= (L >= 8 ? 2 : 1);
+  };
+  const par = arr=>{
+    const ut = [];
+    for(let i=0; i<arr.length; i++) for(let j=i+1; j<arr.length; j++)
+      if(ligner(arr[i], arr[j])) ut.push([arr[i], arr[j]]);
+    return ut;
+  };
+  const b = loadBib(); const baner = loadBaner();
+  const ut = [];
+  par((b.forere||[]).map(f=>f.navn)).forEach(p=>ut.push("førerne «" + p[0] + "» og «" + p[1] + "»"));
+  par((b.biler||[]).map(String)).forEach(p=>ut.push("bilene «" + p[0] + "» og «" + p[1] + "»"));
+  par((baner||[]).map(x=>x.navn)).forEach(p=>ut.push("banene «" + p[0] + "» og «" + p[1] + "»"));
+  return ut;
+}
+// viser funnene og hvordan de rettes (✎-knappen)
+function sjekkDuplikater(){
+  const ut = finnNavnDuplikater();
+  if(!ut.length){ msg("🔍 Ingen mulige duplikater funnet blant førere, biler og baner.", "ok"); return; }
+  msg("⚠️ Mulige duplikater: " + ut.join(" · ") + ". Rett dem med ✎-knappen ved navnet (gi dem samme skrivemåte, så slås de sammen).", "err");
+}
 // v3.18: foto av bilene i biblioteket – lagres som små komprimerte utgaver (maks 100 biler)
 let bilFotoNavn = null;
 function bilFotoKlikk(i){
@@ -3342,12 +3514,23 @@ function bilFotoValgt(inp){
 function renderBib(){
   const el = document.getElementById("bibListe"); if(!el) return;
   const b = loadBib();
-  const f = b.forere.map((x,i)=>`<span class="pill">${esc(x.navn)}${x.lag?" · "+esc(x.lag):""} <span style="cursor:pointer;" onclick="slettForer(${i})" title="Slett">✕</span></span>`).join(" ");
+  // v3.33: én stor rad per oppføring – navnet til venstre og knapper med god touch-flate til høyre
+  const knappeStil = "padding:6px 12px; font-size:.9rem; min-height:34px; border:1px solid #33415c; background:#0d1524; color:#c7d2e4; border-radius:8px; cursor:pointer;";
+  const f = b.forere.map((x,i)=>
+    `<div class="row" style="align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0; padding:6px 8px; background:#111722; border-radius:8px;">` +
+    `<span style="flex:1 1 120px; font-weight:700;">${esc(x.navn)}${x.lag?` <span class="pill" style="background:#1e2a44; color:#9fb3d1;">${esc(x.lag)}</span>`:""}</span>` +
+    `<button style="${knappeStil}" onclick="endreForerNavn(${i})" title="Endre navn / slå sammen">✎</button>` +
+    `<button style="${knappeStil} border-color:#991b1b; color:#e08c8c;" onclick="slettForer(${i})" title="Slett ${esc(x.navn)}">✕ Slett</button></div>`).join("");
   const c = b.biler.map((x,i)=>{
     const foto = b.bilerFoto && b.bilerFoto[x]; // v3.18: miniatyr hvis bilen har foto
-    return `<span class="pill">${foto ? `<img src="${foto}" alt="" style="height:22px; vertical-align:middle; border-radius:4px; margin-right:4px;" /> ` : ""}${esc(x)} <span style="cursor:pointer;" onclick="bilFotoKlikk(${i})" title="Legg til eller bytt foto">📷</span> <span style="cursor:pointer;" onclick="slettBil(${i})" title="Slett">✕</span></span>`;
-  }).join(" ");
-  el.innerHTML = `<div><b>Førere:</b> ${f || "ingen ennå"}</div><div style="margin-top:6px;"><b>Biler:</b> ${c || "ingen ennå"}</div>`;
+    return `<div class="row" style="align-items:center; flex-wrap:wrap; gap:6px; margin:4px 0; padding:6px 8px; background:#111722; border-radius:8px;">` +
+      `<span style="flex:1 1 120px; font-weight:700; display:flex; align-items:center; gap:6px;">${foto ? `<img src="${foto}" alt="" style="height:26px; width:26px; object-fit:cover; border-radius:4px;" /> ` : ""}${esc(x)}</span>` +
+      `<button style="${knappeStil}" onclick="endreBilNavn(${i})" title="Endre navn / slå sammen">✎</button>` +
+      `<button style="${knappeStil}" onclick="bilFotoKlikk(${i})" title="Legg til eller bytt foto">📷</button>` +
+      `<button style="${knappeStil} border-color:#991b1b; color:#e08c8c;" onclick="slettBil(${i})" title="Slett ${esc(x)}">✕ Slett</button></div>`;
+  }).join("");
+  el.innerHTML = `<div><b>Førere:</b> ${f || '<span class="info">ingen ennå</span>'}</div><div style="margin-top:6px;"><b>Biler:</b> ${c || '<span class="info">ingen ennå</span>'}</div>` +
+    `<div style="margin-top:6px;"><button style="padding:2px 10px; font-size:.8rem;" onclick="sjekkDuplikater()">🔍 Sjekk for duplikater</button></div>`; // v3.32
   oppdaterKortStatus();
 }
 function laneVelg(i){
@@ -3713,6 +3896,8 @@ function importAllData(inp){
           ", " + r.nyeBaner + " nye baner, " + r.nyeForere + " nye førere, " + r.nyeBiler + " nye biler" +
           (r.rekordOpp ? ", " + r.rekordOpp + " rekord(er) forbedret" : "") +
           (r.turnInn ? ", turneringsresultater ført inn" : "") + ".", "ok");
+        const dup = finnNavnDuplikater(); // v3.32: advar om navn som er nesten like etter fletting
+        if(dup.length) setTimeout(()=>msg("⚠️ Mulige duplikater etter flettingen: " + dup.join(" · ") + ". Rett dem med ✎-knappen i biblioteket/Baner-kortet (gi navnene samme skrivemåte, så slås de sammen).", "err"), 600);
       } else if(confirm("Erstatte ALLE data på denne telefonen med sikkerhetskopien?\nEksisterende historikk, baner, bibliotek og rekorder slettes.")){
         if(d.turnering && typeof d.turnering === "object"){ saveJSON(TURN_KEY, d.turnering); T = lastTurn(); } // v3.6: turneringen erstattes
         if(Array.isArray(d.history)) persistHistory(d.history);
