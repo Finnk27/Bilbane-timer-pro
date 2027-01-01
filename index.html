@@ -326,7 +326,7 @@
     <div id="kortSikkerhetskopiKropp" style="display:none; margin-top:10px;">
       <div class="row">
         <button class="primary" onclick="exportAllData()">⬇ Sikkerhetskopi (alle data)</button>
-        <button onclick="document.getElementById('impFile').click()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
+        <button onclick="exportBibBackup()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
         <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       </div>
       <p class="info" style="margin-top:8px;">«Alle data» inneholder alle løp, baner med foto, sporantall, lengde og lagret soneoppsett, fører- og billiste, rekorder, turneringsresultater og oppsettet (soner og følsomhet). «Kun biler, førere, lag og baner» inneholder bare banene og biblioteket. Ta en kopi med jevne mellomrom, og før du bytter telefon. De samme knappene ligger også i Historikk-fanen. På iPhone/iPad åpnes delingsarket – velg «Lagre til Fil(er)».</p>
@@ -457,7 +457,7 @@
     </div>
     <div class="row" style="margin-top:10px; border-top:1px solid #263043; padding-top:10px;">
       <button onclick="exportAllData()">⬇ Sikkerhetskopi (alle data)</button>
-      <button onclick="document.getElementById('impFile').click()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
+      <button onclick="exportBibBackup()">⬇ Sikkerhetskopi (kun biler, førere, lag og baner)</button>
       <button onclick="document.getElementById('impFile').click()">⬆ Gjenopprett fra sikkerhetskopi</button>
       <input type="file" id="impFile" accept=".json,application/json" style="display:none;" onchange="importAllData(this)" />
     </div>
@@ -1390,6 +1390,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.38", date:"02.01.2027", items:[
+    "Feilretting: «Sikkerhetskopi (kun biler, førere, lag og baner)» åpnet gjenopprettingsdialogen i stedet for å lage kopi – knappen kaller nå riktig funksjon og deler kopien på samme måte som «alle data»",
+    "Tips-meldingen om Fil-appen fikk nå riktig grønn bakgrunn (var gjennomsiktig og uleselig)"
+  ]},
   { v:"v3.37", date:"02.01.2027", items:[
     "Varslingen etter sikkerhetskopi viser nå full telling: løp, baner, førere og biler (tidligere bare løp og baner)",
     "Nytt tips på iPhone/iPad: er «Lagre»-knappen grå i Fil-appen, må du velge en mappe som godtar filer – toppmappen «På min iPhone» godtar ikke lagring; bruk en undermappe, iCloud Drive eller «Nedlastinger», eller del kopien med AirDrop/e-post"
@@ -3786,7 +3790,7 @@ function lastNedFil(filnavn, blob){
   }
   if(del && !globalThis.__lagreTipsVist){
     globalThis.__lagreTipsVist = true;
-    setTimeout(()=>{ msg("💡 Er «Lagre» grå i Fil-appen: toppmappen «På min iPhone» godtar ikke filer – velg en mappe inni den, eller iCloud Drive eller «Nedlastinger». Du kan også dele kopien med AirDrop eller e-post direkte fra arket.", ""); }, 300);
+    setTimeout(()=>{ msg("💡 Er «Lagre» grå i Fil-appen: toppmappen «På min iPhone» godtar ikke filer – velg en mappe inni den, eller iCloud Drive eller «Nedlastinger». Du kan også dele kopien med AirDrop eller e-post direkte fra arket.", "ok"); }, 300);
   }
   return del; // true = delingsark åpnet (iPhone/iPad), false = vanlig nedlasting
 }
