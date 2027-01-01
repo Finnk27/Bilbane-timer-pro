@@ -144,6 +144,8 @@
         <input type="number" id="baneSporAntall" min="1" max="4" style="width:60px;" onchange="lagreBaneData()" disabled />
         <label style="margin:0;">Lengde (m):</label>
         <input type="number" id="baneLengde" min="0" step="0.01" style="width:90px;" onchange="lagreBaneData()" disabled />
+        <button id="btnBaneEndre" onclick="endreBaneNavn()" style="display:none;">✎ Endre navn</button>
+        <button id="btnBaneSlett" class="danger" onclick="slettBane()" style="display:none;">🗑 Slett bane</button>
         <button onclick="visBaneTabell()">📋 Baner-tabell</button>
       </div>
       <div id="baneSporUte"></div>
@@ -152,8 +154,6 @@
         <input type="file" id="baneFoto" accept="image/*" style="display:none;" onchange="baneFotoValgt(this)" />
         <button id="btnBanefoto" onclick="document.getElementById('baneFoto').click()">📷 Legg til banefoto</button>
         <button id="btnFotoSlett" onclick="slettBanefoto()" style="display:none;">Slett foto</button>
-        <button id="btnBaneSlett" class="danger" onclick="slettBane()" style="display:none;">🗑 Slett bane</button>
-        <button id="btnBaneEndre" onclick="endreBaneNavn()" style="display:none;">✎ Endre navn</button>
         <img id="baneFotoPrev" alt="Banelayout" title="Trykk for å se banefotoet" onclick="visBanefoto()" style="display:none; margin-top:6px; max-width:200px; border-radius:8px; cursor:pointer;" />
       </div>
       <div class="row" style="margin-top:12px; justify-content:flex-end;">
@@ -679,7 +679,7 @@
       <button onclick="printBaneTabell()">🖨 Skriv ut / lagre som PDF</button>
       <button onclick="kopierBaneTabell()">📋 Kopier som tekst</button>
     </div>
-    <div class="info" style="margin-top:6px;">Sveip sideveis i boksen for å se alle kolonnene. «✎» endrer banenavnet, «🗑» sletter banen.</div>
+    <div class="info" style="margin-top:6px;">Sveip sideveis i boksen for å se alle kolonnene. For å endre navnet på eller slette en bane: velg den i Baner-kortet i Oppsett, så kommer «✎ Endre navn» og «🗑 Slett bane» ved siden av «Spor i banen».</div>
     <div id="baneTabellInnhold" style="margin-top:10px;"></div>
   </div>
 </div>
@@ -1396,9 +1396,13 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.45", date:"03.01.2027", items:[
+    "Feilretting: sporstatus-knappene («Sporstatus – markér spor med feil») oppdateres nå med det samme når en bane med et annet sporantall velges – tidligere sto de gamle sporene til man gikk inn i «Spor i banen»-feltet og ut igjen",
+    "«✎ Endre navn» og «🗑 Slett bane» ligger nå ved siden av «Spor i banen» og «Lengde» i Baner-kortet (de vises når en lagret bane er valgt) – redigeringsknappene er tatt ut av baner-tabellen igjen"
+  ]},
   { v:"v3.44", date:"03.01.2027", items:[
     "Baner-tabellen er lagt i en egen boks med ramme som kan sveipes sideveis – den går ikke lenger ut over skjermen, og kolonnene står pent på rad med luft og skillelinjer",
-    "Nye knapper per rad i baner-tabellen: «✎» endrer banenavnet (skrivefeil rettes rett der) og «🗑» sletter banen – også testbaner ryddes unna uten å først måtte velge banen i Oppsett"
+    "Baner kan nå enkelt slettes og omdøpes fra Baner-kortet i Oppsett når banen er valgt («🗑 Slett bane» og «✎ Endre navn»)"
   ]},
   { v:"v3.43", date:"03.01.2027", items:[
     "Banens sporantall styrer nå appen: når en bane velges eller sporantallet endres i Baner-kortet, tilpasses antall spor automatisk – sporkort, soner, «steng spor»-knappene i Oppsett og Sporvalg-kortet i Løp-fanen viser bare de sporene banen faktisk har. En bane med 2 spor viser bare spor 1–2, og endres antallet til 4, kommer spor 3–4 tilbake. Endrer du «Antall spor» i Løp-fanen mens en bane er valgt, lagres det på banen også. Appen tar tider på maks 4 spor"
@@ -3079,6 +3083,7 @@ function syncBaneSpor(navn){
   if(state.race){ msg("Løpet pågår – sporantallet for «" + navn + "» legges inn når løpet er ferdig. Velg banen på nytt etter målgang."); return; }
   const lc = document.getElementById("laneCount"); if(lc) lc.value = String(n);
   setLaneCount(n);
+  renderBaneSporUte(); // v3.45: sporstatus-knappene oppdateres med det samme, ikke først når sporantall-feltet brukes
 }
 // ---------- v3.16: soneoppsett per bane (soner + kontrollbilde) ----------
 // sonene lagres på banen og legges inn automatisk når banen velges (banevalget ligger i Oppsett-fanen)
@@ -3211,12 +3216,11 @@ function baneTabellHTML(){
       <td ${TD}>${r && r.spor!=null ? "Spor " + (r.spor+1) : "–"}</td>
       <td ${TD}>${r ? esc(r.forer || "–") : "–"}</td>
       <td ${TD}>${r && r.dato ? new Date(r.dato).toLocaleDateString("nb-NO") : "–"}</td>
-      <td ${TD}><button onclick="endreBaneFraTabell(${i})" title="Endre navnet på banen">✎</button> <button class="danger" onclick="slettBaneFraTabell(${i})" title="Slette banen">🗑</button></td>
     </tr>`;
   }).join("");
   return `<div style="border:1px solid #2b3b57; border-radius:12px; overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:10px;">
     <table style="border-collapse:collapse; font-size:.9rem; min-width:640px;">
-      <thead><tr><th ${TH}>Foto</th><th ${TH}>Bane</th><th ${TH}>Spor</th><th ${TH}>Lengde</th><th ${TH}>Banerekord</th><th ${TH}>Kjørt på spor</th><th ${TH}>Fører</th><th ${TH}>Dato</th><th ${TH}></th></tr></thead>
+      <thead><tr><th ${TH}>Foto</th><th ${TH}>Bane</th><th ${TH}>Spor</th><th ${TH}>Lengde</th><th ${TH}>Banerekord</th><th ${TH}>Kjørt på spor</th><th ${TH}>Fører</th><th ${TH}>Dato</th></tr></thead>
       <tbody>${rader}</tbody></table></div>`;
 }
 function visBaneTabell(){
@@ -3225,35 +3229,6 @@ function visBaneTabell(){
   document.getElementById("baneTabellView").style.display = "block";
 }
 function closeBaneTabell(){ document.getElementById("baneTabellView").style.display = "none"; }
-// v3.44: endre navn og slette baner rett fra tabellen – uten å først måtte velge banen i Oppsett
-function oppdaterBaneTabell(){
-  const inn = document.getElementById("baneTabellInnhold");
-  if(!inn) return;
-  if(!loadBaner().length){ closeBaneTabell(); return; } // siste bane slettet – lukk visningen
-  inn.innerHTML = baneTabellHTML();
-}
-function endreBaneFraTabell(i){
-  const t = loadBaner()[i];
-  if(!t) return;
-  const inp = document.getElementById("baneName");
-  const forrige = inp ? inp.value : "";
-  if(inp) inp.value = t.navn;
-  endreBaneNavn();
-  // avbrutt uten nytt navn, og en annen bane var valgt fra før: behold det gamle valget
-  if(forrige && forrige.trim() !== t.navn && inp && inp.value.trim() === t.navn){ inp.value = forrige; renderBaneUI(); }
-  oppdaterBaneTabell();
-}
-function slettBaneFraTabell(i){
-  const t = loadBaner()[i];
-  if(!t) return;
-  const inp = document.getElementById("baneName");
-  const forrige = inp ? inp.value : "";
-  if(inp) inp.value = t.navn;
-  slettBane();
-  // en annen bane var valgt fra før: behold den, i stedet for at banevalget tømmes
-  if(forrige && forrige.trim() !== t.navn && inp && !inp.value.trim()){ inp.value = forrige; renderBaneUI(); }
-  oppdaterBaneTabell();
-}
 function printBaneTabell(){
   document.getElementById("printSheet").innerHTML =
     '<div style="font-family:system-ui, sans-serif; color:#111;">' +
