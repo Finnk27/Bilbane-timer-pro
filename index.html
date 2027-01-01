@@ -141,7 +141,7 @@
       </div>
       <div class="row" style="margin-top:6px;">
         <label style="margin:0;">Spor i banen:</label>
-        <input type="number" id="baneSporAntall" min="1" max="8" style="width:60px;" onchange="lagreBaneData()" disabled />
+        <input type="number" id="baneSporAntall" min="1" max="4" style="width:60px;" onchange="lagreBaneData()" disabled />
         <label style="margin:0;">Lengde (m):</label>
         <input type="number" id="baneLengde" min="0" step="0.01" style="width:90px;" onchange="lagreBaneData()" disabled />
         <button onclick="visBaneTabell()">📋 Baner-tabell</button>
@@ -844,6 +844,11 @@ function setLaneCount(n){
   state.zones = [];
   for(let i=0;i<n;i++) state.zones.push(old[i] || null);
   renderCarNames(); renderLanePick(); drawZones(); buildSimBtns(); saveSetup(); oppdaterKortStatus();
+  // v3.43: endret sporantall lagres på den valgte banen, så banen og appen alltid stemmer
+  if(!state.race){
+    const bnavn = (document.getElementById("baneName").value||"").trim();
+    if(bnavn){ const bb = loadBaner(); const bt = bb.find(x=>x.navn===bnavn); if(bt && bt.spor !== n){ bt.spor = n; saveBaner(bb); const sa = document.getElementById("baneSporAntall"); if(sa) sa.value = String(n); renderBaneSporUte(); } }
+  }
   if(zoneTest){ zoneTest = { counts:new Array(state.laneCount).fill(0), lastTrig:new Array(state.laneCount).fill(-1e9), lastFlash:new Array(state.laneCount).fill(-1e9), d:new Array(state.laneCount).fill(0), lastUi:-1e9 }; renderZoneTest(); }
 }
 
@@ -1390,6 +1395,9 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.43", date:"03.01.2027", items:[
+    "Banens sporantall styrer nå appen: når en bane velges eller sporantallet endres i Baner-kortet, tilpasses antall spor automatisk – sporkort, soner, «steng spor»-knappene i Oppsett og Sporvalg-kortet i Løp-fanen viser bare de sporene banen faktisk har. En bane med 2 spor viser bare spor 1–2, og endres antallet til 4, kommer spor 3–4 tilbake. Endrer du «Antall spor» i Løp-fanen mens en bane er valgt, lagres det på banen også. Appen tar tider på maks 4 spor"
+  ]},
   { v:"v3.42", date:"03.01.2027", items:[
     "Stengt spor i Sporvalg-kortet er ryddet: den uvirksomme «Bytt med spor»-velgeren er tatt vekk, så raden viser bare «Åpne spor»-knappen – og det kommer ikke lenger grønne meldinger når et spor stenges eller åpnes, statusen vises i kortet og ved Start-knappen"
   ]},
@@ -2996,7 +3004,7 @@ function baneVelg(){
   const sel = document.getElementById("banePick");
   const v = sel.value;
   if(v === "__ny"){ sel.value = ""; visBaneInput(); return; } // valget står allerede i banekortet i Oppsett
-  if(v){ document.getElementById("baneName").value = v; renderBaneUI(); lastSoneoppsett(v); }
+  if(v){ document.getElementById("baneName").value = v; renderBaneUI(); syncBaneSpor(v); lastSoneoppsett(v); }
 }
 // vis inntastingsfeltet for et nytt banenavn (og skjul haken)
 function visBaneInput(){
@@ -3012,13 +3020,13 @@ function lagreBaneData(){
   if(!t){ msg("Velg en lagret bane først – spor og lengde lagres på banen.", "err"); return; }
   const sa = document.getElementById("baneSporAntall"), le = document.getElementById("baneLengde");
   const sp = sa ? parseInt(sa.value, 10) : NaN;
-  if(sp >= 1) t.spor = sp;
+  if(sp >= 1) t.spor = Math.min(4, sp); // v3.43: appen tar tider på maks 4 spor
   if(le){
     const lm = parseFloat(String(le.value).replace(",", "."));
     t.lengdeM = (lm > 0) ? lm : null;
   }
-  saveBaner(b); renderBaneUI();
-  msg("Banedata for «" + navn + "» er lagret.", "ok");
+  saveBaner(b); syncBaneSpor(navn); renderBaneUI(); // v3.43: endret sporantall tilpasser appen med én gang
+  msg("Banedata for «" + navn + "» er lagret." + (sp > 4 ? " Appen tar tider på maks 4 spor, så sporantallet er satt til 4." : ""), "ok");
 }
 // ---------- v3.29: spor «ute av drift» (spor med feil) – lagres per bane, gjelder alle moduser ----------
 function baneSporUte(navn){
@@ -3057,13 +3065,23 @@ function renderBaneSporUte(){
   }
   el.innerHTML = html + '</div><div class="info" style="margin-top:4px;">Spor som er satt «ute av drift» deaktiveres i alle moduser (vanlige løp, treningsmodus og turnering): de trigges ikke, trenger ingen sone og kommer ikke i resultater. Statusen lagres på banen og følger med i sikkerhetskopien.</div></div>';
 }
+// v3.43: banens sporantall styrer appens antall spor (sporkort, soner, steng-spor-knapper, sporvalg)
+function syncBaneSpor(navn){
+  const t = navn ? loadBaner().find(x=>x.navn===navn) : null;
+  if(!t) return;
+  const n = Math.min(4, Math.max(1, t.spor || 4));
+  if(n === state.laneCount) return;
+  if(state.race){ msg("Løpet pågår – sporantallet for «" + navn + "» legges inn når løpet er ferdig. Velg banen på nytt etter målgang."); return; }
+  const lc = document.getElementById("laneCount"); if(lc) lc.value = String(n);
+  setLaneCount(n);
+}
 // ---------- v3.16: soneoppsett per bane (soner + kontrollbilde) ----------
 // sonene lagres på banen og legges inn automatisk når banen velges (banevalget ligger i Oppsett-fanen)
 function lastSoneoppsett(navn){
   const t = loadBaner().find(x=>x.navn===navn);
   if(!t || !Array.isArray(t.soner) || !t.soner.length) return;
   if(state.race){ msg("Løpet pågår – soneoppsettet for «" + navn + "» legges inn når løpet er ferdig. Velg banen på nytt etter målgang."); return; }
-  const lc = Math.min(4, Math.max(1, t.sonerSpor || t.soner.length));
+  const lc = Math.min(4, Math.max(1, t.spor || t.sonerSpor || t.soner.length)); // v3.43: banens sporantall går foran
   setLaneCount(lc);
   state.zones = [];
   for(let i=0;i<lc;i++) state.zones.push(t.soner[i] || null);
@@ -5542,7 +5560,7 @@ showSplash();
 (function initBane(){
   const b = lastBane();
   if(b) document.getElementById("baneName").value = b;
-  renderBaneUI();
+  renderBaneUI(); syncBaneSpor(b); // v3.43: oppstart med forrige bane tilpasser sporantallet
 })();
 
 // ---------- App-ikon og manifest (PWA), generert i filen ----------
