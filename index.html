@@ -1396,6 +1396,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.50", date:"02.01.2027", items:[
+    "Banevalg og «Spor i banen» ligger nå øverst i én boks sammen med de aktive sporene, under overskriften «Valg av Bane og aktive spor» – bane og sporantall står på én linje uten linjeskift",
+    "Hele boksen for turneringstype er nå klikkbar: også forklaringsteksten velger typen, og valgt type markeres tydeligere"
+  ]},
   { v:"v3.49", date:"02.01.2027", items:[
     "Innlegging av turneringsleder ligger nå helt øverst i «Oppsett for turnering», før banevalget"
   ]},
@@ -4605,9 +4609,10 @@ function renderTurnering(){
     const BOKS = 'margin:8px 0; padding:6px 10px; border:2px solid #33415c; border-radius:10px;';
     const RAD = 'class="row" style="margin-top:6px; white-space:nowrap; flex-wrap:nowrap;"';
     const typeRadios = '<div style="margin-top:6px;">' + [1,2,3].map(t=>
-      '<div style="margin:6px 0; padding:6px 10px; border:2px solid '+(tn===t?"#2563eb":"#33415c")+'; border-radius:10px;'+(tn===t?" background:rgba(37,99,235,.12);":"")+'">' +
-      '<label style="display:block; margin:0;"><input type="radio" name="turnType" '+(tn===t?"checked":"")+' onchange="turnSetType('+t+')" /> <b>'+esc(typeNavn(t))+'</b></label>' +
-      '<div class="info" style="margin:2px 0 0 24px;">'+typeBeskrivelse[t]+'</div></div>').join("") + '</div>';
+      // v3.50: hele boksen er klikkbar, også forklaringsteksten – og valgt type markeres tydelig
+      '<div style="margin:6px 0; padding:6px 10px; border:2px solid '+(tn===t?"#2563eb":"#33415c")+'; border-radius:10px;'+(tn===t?" background:rgba(37,99,235,.12);":"")+' cursor:pointer;" onclick="turnSetType('+t+')">' +
+      '<label style="display:block; margin:0; cursor:pointer;"><input type="radio" name="turnType" '+(tn===t?"checked":"")+' onchange="turnSetType('+t+')" /> <b>'+esc(typeNavn(t))+'</b></label>' +
+      '<div class="info" style="margin:2px 0 0 24px; cursor:pointer;">'+typeBeskrivelse[t]+'</div></div>').join("") + '</div>';
     // v3.48: løpsform og lengde i egen boks rett under typevalgene – én linje per løpsform uten linjeskift
     const finRad = '<div '+RAD+'><label style="margin:0;">Finaler:</label>' +
       '<select onchange="turnSetFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(s.fin.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.fin.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
@@ -4621,7 +4626,7 @@ function renderTurnering(){
       : '<div '+RAD+'><label style="margin:0;">Kvalifisering:</label>' +
         '<select onchange="turnSetFormat(\'kval\',\'mode\',this.value)"><option value="laps"'+(s.kval.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.kval.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
         '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>' + finRad) + '</div>';
-    // v3.49: oppsettskortet kan åpnes og lukkes; turneringslederen ligger øverst, deretter bane og spor, aktive spor, førere og bilvalg i hver sin boks
+    // v3.50: oppsettskortet kan åpnes og lukkes; turneringslederen ligger øverst, deretter bane og aktive spor (samlet i én boks), førere og bilvalg i hver sin boks
     const apen = s.apen !== false;
     el.innerHTML = '<div class="card"><h2 style="margin-top:0;">🏆 Turneringstyper</h2>' + typeRadios + formatBoks + '</div>' +
       '<div class="card" style="margin-top:12px;"><div class="row" style="justify-content:space-between; align-items:center;">' +
@@ -4632,12 +4637,14 @@ function renderTurnering(){
       // v3.49: turneringslederen ligger helt øverst i oppsettskortet
       '<div style="'+BOKS+'"><b>Turneringsleder:</b><div class="row" style="margin-top:4px; white-space:nowrap; flex-wrap:nowrap;">' +
       '<input type="text" placeholder="Navn på turneringsleder" value="'+esc(s.leder||"")+'" style="width:170px;" onchange="turnSetLeder(this.value)" /> <span class="info" style="margin:0;">godkjenner bilbytter underveis</span></div></div>' +
-      '<div class="row" style="flex-wrap:wrap;"><label style="margin:0;">Bane:</label>' +
+      // v3.50: bane og spor i banen ligger øverst i boksen for aktive spor, på én linje uten linjeskift
+      '<div style="'+BOKS+'"><b>Valg av Bane og aktive spor:</b>' +
+      '<div class="row" style="margin-top:4px; white-space:nowrap; flex-wrap:nowrap;"><label style="margin:0;">Bane:</label>' +
       '<select id="turnBane" onchange="turnVelgBane(this.value)"><option value="">Velg bane…</option>' +
       baner.map(b=>'<option value="'+esc(b.navn)+'"'+(b.navn===s.bane?" selected":"")+'>'+esc(b.navn)+'</option>').join("") + '</select>' +
       '<label style="margin:0;">Spor i banen:</label>' +
       '<input type="number" min="1" max="4" value="'+s.banespor+'" style="width:60px;" onchange="turnSetSporAntall(this.value)" /></div>' +
-      '<div style="'+BOKS+'"><b>Aktive spor:</b><div style="margin-top:4px;">' +
+      '<div style="margin-top:4px;">' +
       [...Array(s.banespor).keys()].map(i=>'<label style="margin-right:10px;"><input type="checkbox" '+(s.spor.has(i)?"checked":"")+' onchange="turnToggleSpor('+i+')" /> Spor '+(i+1)+'</label>').join("") +
       ' <span class="info">Kryss AV for spor som er utilgjengelige (bane feil).</span></div></div>' +
       '<div style="'+BOKS+'"><b>Førere ('+s.forere.size+'):</b><div style="margin-top:4px;">' +
