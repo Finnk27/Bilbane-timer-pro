@@ -89,7 +89,7 @@
   <button id="tabRace" onclick="showTab('race')">Løp</button>
   <button id="tabResults" onclick="showTab('results')">Resultater</button>
   <button id="tabHistory" onclick="showTab('history')">Historikk</button>
-  <button id="tabTurnering" onclick="showTab('turnering')">🏆 Turnering</button>
+  <button id="tabTurnering" onclick="showTab('turnering')">🏆 Turneringstyper</button>
 </div>
 
 <div id="viewSetup">
@@ -1396,6 +1396,10 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.47", date:"02.01.2027", items:[
+    "Turnering-fanen heter nå «Turneringstyper», og oppsettet er delt i to kort: øverst velges turneringstype (med en kort forklaring under hvert valg), og under ligger «Oppsett for turnering» med bane, aktive spor, førere, turneringsleder og bilvalg – bane og spor i banen står på én linje",
+    "Valg av løpsform (rundebasert/tidsbasert) er tatt vekk der turneringstypen bestemmer den: type 2 er alltid tidsbasert kval og type 3 alltid rundebasert – bare lengden (minutter/runder) velges. Type 1 velger fortsatt løpsform selv, både for kvalifisering og finaler"
+  ]},
   { v:"v3.46", date:"02.01.2027", items:[
     "Nytt: tre turneringstyper å velge mellom i Turnering-fanen. Type 1 er standard som før (kval med rotasjon + finaler)",
     "Type 2 «Bestetidskval»: hver fører får sin egen kvaløkt med X minutter på et valgfritt spor for å sette beste rundetid – sporet velges per økt i Turnering-fanen. Deretter fylles finalene etter tidene: de beste i A-finalen, osv. Finalene kjøres som i standard",
@@ -4580,13 +4584,15 @@ function renderTurnering(){
       tn===2 ? s.forere.size + " kvaløkter (én per fører)" :
       tn===3 ? s.forere.size + " heat (" + s.spor.size + " spor i rotasjon)" :
       (s.spor.size >= s.forere.size ? "rett til finale (" + s.forere.size + " førere)" : s.forere.size + " kvalifiseringsheat");
-    const typeRadios = '<div style="margin-top:8px;"><b>Type:</b> ' +
-      [1,2,3].map(t=>'<label style="margin-right:12px;"><input type="radio" name="turnType" '+(tn===t?"checked":"")+' onchange="turnSetType('+t+')" /> '+esc(typeNavn(t))+'</label>').join("") +
-      '</div><p class="info" style="margin:4px 0 0 0;">' + (tn===2
-        ? "Kvalifiseringen er én økt per fører: X minutter på et valgfritt spor for å sette beste rundetid. Deretter fylles finalene etter tidene – de beste i A-finalen. Finalene kjøres som i standard."
-        : tn===3
-        ? "Alle kjører ett løp i hvert spor med x runder. Løpstidene legges sammen, og minst brukt tid vinner. DNF i et løp = ut av turneringen. Ingen finaler – sluttresultatet kommer når alle heatene er kjørt."
-        : "Kvalifisering: alle førere kjører hvert spor én gang. Finalene kjøres også med rotasjon.") + '</p>';
+    const typeBeskrivelse = {
+      1: "Kvalifisering der alle førere kjører hvert spor én gang, deretter finaler med rotasjon. Løpsform (rundebasert eller tidsbasert) velges selv, både for kvalifisering og finaler.",
+      2: "Én kvaløkt per fører: et gitt antall minutter på et valgfritt spor for å sette beste rundetid. Finalene fylles etter tidene – de beste i A-finalen. Kvalifiseringen er alltid tidsbasert.",
+      3: "Alle kjører ett løp i hvert spor med et gitt antall runder. Løpstidene legges sammen, og minst brukt tid vinner. DNF i et løp = ut av turneringen. Ingen finaler. Alltid rundebasert."
+    };
+    const typeRadios = '<div style="margin-top:6px;">' + [1,2,3].map(t=>
+      '<div style="margin:6px 0; padding:6px 10px; border:2px solid '+(tn===t?"#2563eb":"#33415c")+'; border-radius:10px;'+(tn===t?" background:rgba(37,99,235,.12);":"")+'">' +
+      '<label style="display:block; margin:0;"><input type="radio" name="turnType" '+(tn===t?"checked":"")+' onchange="turnSetType('+t+')" /> <b>'+esc(typeNavn(t))+'</b></label>' +
+      '<div class="info" style="margin:2px 0 0 24px;">'+typeBeskrivelse[t]+'</div></div>').join("") + '</div>';
     const formatRader = tn===2
       ? '<div class="row" style="margin-top:8px;"><label style="margin:0;">Kval:</label>' +
         '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">minutter på bestetid per fører</span></div>' +
@@ -4602,7 +4608,8 @@ function renderTurnering(){
         '<div class="row" style="margin-top:6px;"><label style="margin:0;">Finaler:</label>' +
         '<select onchange="turnSetFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(s.fin.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.fin.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
         '<input type="number" min="1" value="'+s.fin.amount+'" style="width:70px;" onchange="turnSetFormat(\'fin\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>';
-    el.innerHTML = '<div class="card"><h2 style="margin-top:0;">🏆 Ny turnering</h2>' + typeRadios +
+    el.innerHTML = '<div class="card"><h2 style="margin-top:0;">🏆 Turneringstyper</h2>' + typeRadios + '</div>' +
+      '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Oppsett for turnering</h2>' +
       '<div class="row" style="flex-wrap:wrap;"><label style="margin:0;">Bane:</label>' +
       '<select id="turnBane" onchange="turnVelgBane(this.value)"><option value="">Velg bane…</option>' +
       baner.map(b=>'<option value="'+esc(b.navn)+'"'+(b.navn===s.bane?" selected":"")+'>'+esc(b.navn)+'</option>').join("") + '</select>' +
