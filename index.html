@@ -1396,6 +1396,13 @@ function oppdaterKortStatus(){
 // ---------- Endringslogg: versjon og endringer styres herfra ----------
 // Legg alltid ny endring øverst: versjonsnummeret på skjermen oppdateres automatisk.
 const CHANGELOG = [
+  { v:"v3.49", date:"02.01.2027", items:[
+    "Innlegging av turneringsleder ligger nå helt øverst i «Oppsett for turnering», før banevalget"
+  ]},
+  { v:"v3.48", date:"02.01.2027", items:[
+    "Turneringsoppsettet er ryddet: valg av løpsform og lengde (runder eller minutter) ligger nå i egen boks rett under valgene for turneringstype, med kvalifisering og finaler på hver sin linje. «Oppsett for turnering» er et eget kort som kan åpnes og lukkes, og inni det ligger turneringsleder, aktive spor, førere og bilvalg i hver sin boks – turneringslederen først. Forklaringen av type 1 nevner nå A- og B-finaler direkte",
+    "Standardtiden for kvalifisering i type 2 er satt til 3 minutter"
+  ]},
   { v:"v3.47", date:"02.01.2027", items:[
     "Turnering-fanen heter nå «Turneringstyper», og oppsettet er delt i to kort: øverst velges turneringstype (med en kort forklaring under hvert valg), og under ligger «Oppsett for turnering» med bane, aktive spor, førere, turneringsleder og bilvalg – bane og spor i banen står på én linje",
     "Valg av løpsform (rundebasert/tidsbasert) er tatt vekk der turneringstypen bestemmer den: type 2 er alltid tidsbasert kval og type 3 alltid rundebasert – bare lengden (minutter/runder) velges. Type 1 velger fortsatt løpsform selv, både for kvalifisering og finaler"
@@ -4228,8 +4235,14 @@ function turnStandardSetup(){
 function turnSetType(v){
   if(!turnSetup) turnSetup = turnStandardSetup();
   turnSetup.type = (v===2 || v===3) ? +v : 1;
-  if(turnSetup.type===2) turnSetup.kval = { mode:"time", amount: Math.max(1, Math.floor(turnSetup.kval.amount)||5) };
-  if(turnSetup.type===3) turnSetup.kval = { mode:"laps", amount: Math.max(1, Math.floor(turnSetup.kval.amount)||10) };
+  if(turnSetup.type===2) turnSetup.kval = { mode:"time", amount:3 }; // v3.48: 3 minutter er standardtiden for bestetidskval
+  if(turnSetup.type===3) turnSetup.kval = { mode:"laps", amount:10 };
+  renderTurnering();
+}
+// v3.48: oppsettskortet for turnering kan åpnes og lukkes som de andre kortene
+function turnToggleOppsett(){
+  if(!turnSetup) turnSetup = turnStandardSetup();
+  turnSetup.apen = turnSetup.apen === false; // udefinert = åpent
   renderTurnering();
 }
 function typeNavn(t){ return t===2 ? "Bestetidskval" : t===3 ? "Tidsutfordring" : "Standard"; }
@@ -4310,7 +4323,7 @@ function startTurnering(){
   };
   if(T.type===2){
     // v3.46: kval = én økt per fører, X minutter på et valgfritt spor for å sette bestetid
-    T.kvalFormat = { mode:"time", amount: Math.max(1, Math.floor(s.kval.amount)||5) };
+    T.kvalFormat = { mode:"time", amount: Math.max(1, Math.floor(s.kval.amount)||3) };
     T.heats = forere.map(n=>[{ forer:n, spor:null }]); // spor velges per økt i Turnering-fanen
     msg("Turneringen er startet: bestetidskval med " + T.heats.length + " økter (én per fører).", "ok");
   } else if(T.type===3){
@@ -4585,45 +4598,52 @@ function renderTurnering(){
       tn===3 ? s.forere.size + " heat (" + s.spor.size + " spor i rotasjon)" :
       (s.spor.size >= s.forere.size ? "rett til finale (" + s.forere.size + " førere)" : s.forere.size + " kvalifiseringsheat");
     const typeBeskrivelse = {
-      1: "Kvalifisering der alle førere kjører hvert spor én gang, deretter finaler med rotasjon. Løpsform (rundebasert eller tidsbasert) velges selv, både for kvalifisering og finaler.",
-      2: "Én kvaløkt per fører: et gitt antall minutter på et valgfritt spor for å sette beste rundetid. Finalene fylles etter tidene – de beste i A-finalen. Kvalifiseringen er alltid tidsbasert.",
+      1: "Kvalifisering der alle førere kjører hvert spor én gang, deretter A- og B-finaler (C-finale ved mange førere) med rotasjon. Løpsform (rundebasert eller tidsbasert) velges selv, både for kvalifisering og finaler.",
+      2: "Én kvaløkt per fører: et gitt antall minutter på et valgfritt spor for å sette beste rundetid. Deretter A- og B-finaler fylt etter tidene – de beste i A-finalen. Kvalifiseringen er alltid tidsbasert.",
       3: "Alle kjører ett løp i hvert spor med et gitt antall runder. Løpstidene legges sammen, og minst brukt tid vinner. DNF i et løp = ut av turneringen. Ingen finaler. Alltid rundebasert."
     };
+    const BOKS = 'margin:8px 0; padding:6px 10px; border:2px solid #33415c; border-radius:10px;';
+    const RAD = 'class="row" style="margin-top:6px; white-space:nowrap; flex-wrap:nowrap;"';
     const typeRadios = '<div style="margin-top:6px;">' + [1,2,3].map(t=>
       '<div style="margin:6px 0; padding:6px 10px; border:2px solid '+(tn===t?"#2563eb":"#33415c")+'; border-radius:10px;'+(tn===t?" background:rgba(37,99,235,.12);":"")+'">' +
       '<label style="display:block; margin:0;"><input type="radio" name="turnType" '+(tn===t?"checked":"")+' onchange="turnSetType('+t+')" /> <b>'+esc(typeNavn(t))+'</b></label>' +
       '<div class="info" style="margin:2px 0 0 24px;">'+typeBeskrivelse[t]+'</div></div>').join("") + '</div>';
-    const formatRader = tn===2
-      ? '<div class="row" style="margin-top:8px;"><label style="margin:0;">Kval:</label>' +
-        '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">minutter på bestetid per fører</span></div>' +
-        '<div class="row" style="margin-top:6px;"><label style="margin:0;">Finaler:</label>' +
-        '<select onchange="turnSetFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(s.fin.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.fin.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
-        '<input type="number" min="1" value="'+s.fin.amount+'" style="width:70px;" onchange="turnSetFormat(\'fin\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>'
+    // v3.48: løpsform og lengde i egen boks rett under typevalgene – én linje per løpsform uten linjeskift
+    const finRad = '<div '+RAD+'><label style="margin:0;">Finaler:</label>' +
+      '<select onchange="turnSetFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(s.fin.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.fin.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
+      '<input type="number" min="1" value="'+s.fin.amount+'" style="width:70px;" onchange="turnSetFormat(\'fin\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>';
+    const formatBoks = '<div style="'+BOKS+'"><b>Løpsform og lengde:</b>' + (tn===2
+      ? '<div '+RAD+'><label style="margin:0;">Kval:</label>' +
+        '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">minutter på bestetid per fører</span></div>' + finRad
       : tn===3
-      ? '<div class="row" style="margin-top:8px;"><label style="margin:0;">Løp:</label>' +
+      ? '<div '+RAD+'><label style="margin:0;">Løp:</label>' +
         '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder per spor – ingen finaler</span></div>'
-      : '<div class="row" style="margin-top:8px;"><label style="margin:0;">Kvalifisering:</label>' +
+      : '<div '+RAD+'><label style="margin:0;">Kvalifisering:</label>' +
         '<select onchange="turnSetFormat(\'kval\',\'mode\',this.value)"><option value="laps"'+(s.kval.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.kval.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
-        '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>' +
-        '<div class="row" style="margin-top:6px;"><label style="margin:0;">Finaler:</label>' +
-        '<select onchange="turnSetFormat(\'fin\',\'mode\',this.value)"><option value="laps"'+(s.fin.mode==="laps"?" selected":"")+'>Rundebasert</option><option value="time"'+(s.fin.mode==="time"?" selected":"")+'>Tidsbasert</option></select>' +
-        '<input type="number" min="1" value="'+s.fin.amount+'" style="width:70px;" onchange="turnSetFormat(\'fin\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>';
-    el.innerHTML = '<div class="card"><h2 style="margin-top:0;">🏆 Turneringstyper</h2>' + typeRadios + '</div>' +
-      '<div class="card" style="margin-top:12px;"><h2 style="margin-top:0;">Oppsett for turnering</h2>' +
+        '<input type="number" min="1" value="'+s.kval.amount+'" style="width:70px;" onchange="turnSetFormat(\'kval\',\'amount\',this.value)" /> <span class="info" style="margin:0;">runder / minutter</span></div>' + finRad) + '</div>';
+    // v3.49: oppsettskortet kan åpnes og lukkes; turneringslederen ligger øverst, deretter bane og spor, aktive spor, førere og bilvalg i hver sin boks
+    const apen = s.apen !== false;
+    el.innerHTML = '<div class="card"><h2 style="margin-top:0;">🏆 Turneringstyper</h2>' + typeRadios + formatBoks + '</div>' +
+      '<div class="card" style="margin-top:12px;"><div class="row" style="justify-content:space-between; align-items:center;">' +
+      '<h2 style="margin:0;">Oppsett for turnering</h2>' +
+      '<button onclick="turnToggleOppsett()">'+(apen ? "▲ Lukk" : "▼ Åpne")+'</button></div>' +
+      (apen ?
+      '<div style="margin-top:10px;">' +
+      // v3.49: turneringslederen ligger helt øverst i oppsettskortet
+      '<div style="'+BOKS+'"><b>Turneringsleder:</b><div class="row" style="margin-top:4px; white-space:nowrap; flex-wrap:nowrap;">' +
+      '<input type="text" placeholder="Navn på turneringsleder" value="'+esc(s.leder||"")+'" style="width:170px;" onchange="turnSetLeder(this.value)" /> <span class="info" style="margin:0;">godkjenner bilbytter underveis</span></div></div>' +
       '<div class="row" style="flex-wrap:wrap;"><label style="margin:0;">Bane:</label>' +
       '<select id="turnBane" onchange="turnVelgBane(this.value)"><option value="">Velg bane…</option>' +
       baner.map(b=>'<option value="'+esc(b.navn)+'"'+(b.navn===s.bane?" selected":"")+'>'+esc(b.navn)+'</option>').join("") + '</select>' +
       '<label style="margin:0;">Spor i banen:</label>' +
       '<input type="number" min="1" max="4" value="'+s.banespor+'" style="width:60px;" onchange="turnSetSporAntall(this.value)" /></div>' +
-      '<div style="margin-top:8px;"><b>Aktive spor:</b> ' +
+      '<div style="'+BOKS+'"><b>Aktive spor:</b><div style="margin-top:4px;">' +
       [...Array(s.banespor).keys()].map(i=>'<label style="margin-right:10px;"><input type="checkbox" '+(s.spor.has(i)?"checked":"")+' onchange="turnToggleSpor('+i+')" /> Spor '+(i+1)+'</label>').join("") +
-      ' <span class="info">Kryss AV for spor som er utilgjengelige (bane feil).</span></div>' +
-      '<div style="margin-top:8px;"><b>Førere ('+s.forere.size+'):</b> ' +
+      ' <span class="info">Kryss AV for spor som er utilgjengelige (bane feil).</span></div></div>' +
+      '<div style="'+BOKS+'"><b>Førere ('+s.forere.size+'):</b><div style="margin-top:4px;">' +
       (bib.forere.map((f,fi)=>'<label style="display:inline-block; margin:2px 8px 2px 0;"><input type="checkbox" '+(s.forere.has(f.navn)?"checked":"")+' onchange="turnToggleForerIx('+fi+')" /> '+esc(f.navn)+(f.lag?" ("+esc(f.lag)+")":"")+'</label>').join("") ||
-        '<span class="info">Legg inn førere i biblioteket i Oppsett-fanen først.</span>') + '</div>' +
-      '<div class="row" style="margin-top:8px;"><label style="margin:0;">Turneringsleder:</label>' +
-      '<input type="text" placeholder="Navn på turneringsleder" value="'+esc(s.leder||"")+'" style="width:170px;" onchange="turnSetLeder(this.value)" /> <span class="info" style="margin:0;">lederen godkjenner bilbytter underveis</span></div>' +
-      '<div style="margin-top:8px;"><b>Bilvalg:</b> ' +
+        '<span class="info">Legg inn førere i biblioteket i Oppsett-fanen først.</span>') + '</div></div>' +
+      '<div style="'+BOKS+'"><b>Bilvalg:</b><div style="margin-top:4px;">' +
       (s.forere.size ? [...s.forere].sort((a,b)=>a.localeCompare(b,"nb")).map(n=>{
         const ix = bib.forere.findIndex(f=>f.navn===n);
         // v3.31: én rad per fører – navnet og bilvalget hører sammen, også på mobil
@@ -4635,14 +4655,14 @@ function renderTurnering(){
           (bfoto ? '<img src="' + bfoto + '" alt="" style="height:48px; width:48px; object-fit:cover; border-radius:8px; flex:0 0 48px;" />' : '') +
           '<select style="flex:1 1 140px; min-width:130px;" onchange="turnSetBilIx('+ix+', this.value)"><option value="">Velg bil…</option>' +
           (bib.biler||[]).map(b=>'<option value="'+esc(b)+'"'+(b===valgtBil?" selected":"")+'>'+esc(b)+'</option>').join("") + '</select></div>';
-      }).join("") : '<span class="info">huk av førere først – hver fører velger sin bil, som i vanlig racing.</span>') + '</div>' +
-      formatRader +
+      }).join("") : '<span class="info">huk av førere først – hver fører velger sin bil, som i vanlig racing.</span>') + '</div></div>' +
       '<p class="info">Plan: '+esc(plan)+'. ' + (tn===2
         ? "En finale har minst 2 førere. Blir bare én fører igjen etter at finalene er fordelt, blir dette sisteplassen."
         : tn===3
         ? "Hver fører kjører hvert spor nøyaktig én gang."
         : "Kvalifisering: alle førere kjører hvert spor én gang. Finalene kjøres også med rotasjon, og en finale har minst 2 førere. Blir bare én fører igjen etter at finalene er fordelt, blir dette sisteplassen.") + '</p>' +
-      '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startTurnering()">🏁 Start turnering</button></div></div>' +
+      '<div class="row" style="margin-top:8px;"><button class="primary" onclick="startTurnering()">🏁 Start turnering</button></div></div>'
+      : "") + '</div>' +
       (lastTurn() ? '<div class="card" style="margin-top:12px;"><b>Uavsluttet turnering funnet.</b> <button onclick="gjenopptaTurnering()">Gjenoppta turnering</button></div>' : "");
     return;
   }
